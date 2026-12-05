@@ -23,7 +23,7 @@
   "plannedWaves": [
     {
       "wave": 2,
-      "description": "Smart Review & Exploration -- adds multi-persona review at Phase 4A, action routing for remediation classification, and a solution exploration mode. Depends on Wave 1: D2 uses D4 confidence format, D3 uses D4 finding format, D5 benefits from D1 depth context.",
+      "description": "Smart Review & Exploration -- adds multi-persona review at Phase 4A, action routing for remediation classification, and a solution exploration mode. Depends on Wave 1: multi-persona-review uses the confidence-gating confidence format, action-routing uses the confidence-gating finding format, solution-exploration benefits from depth-calibration depth context.",
       "specs": [
         {
           "id": "multi-persona-review",
@@ -44,7 +44,7 @@
     },
     {
       "wave": 3,
-      "description": "Composability & Intelligence -- adds structured inter-mode communication for headless skill composition, and conditional reviewer triggering based on changed file patterns. Depends on Wave 2: D7 builds on D2/D3 structured response patterns, D9 requires D2 review personas to exist.",
+      "description": "Composability & Intelligence -- adds structured inter-mode communication for headless skill composition, and conditional reviewer triggering based on changed file patterns. Depends on Wave 2: inter-mode-communication builds on multi-persona-review/action-routing structured response patterns, conditional-reviewer-triggering requires multi-persona-review personas to exist.",
       "specs": [
         {
           "id": "inter-mode-communication",

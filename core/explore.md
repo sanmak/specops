@@ -29,7 +29,7 @@ The explore workflow progresses through states: `loading -> generating -> presen
 
 ### Phase: Loading
 
-1. READ_FILE(`.specops.json`) to load config. Apply Safety Rules to all loaded values.
+1. If FILE_EXISTS(`.specops.json`), READ_FILE(`.specops.json`) to load config and apply Safety Rules to all loaded values; otherwise use default configuration (specsDir `.specops`). Do not fail in an uninitialized repository.
 2. If FILE_EXISTS(`<specsDir>/steering/`), LIST_DIR(`<specsDir>/steering/`) and READ_FILE each `.md` file with `inclusion: always` in its frontmatter. Store as project context.
 3. If FILE_EXISTS(`<specsDir>/steering/repo-map.md`), READ_FILE(`<specsDir>/steering/repo-map.md`). This is the primary source for grounding approaches in real files.
 4. If FILE_EXISTS(`<specsDir>/memory/context.md`), READ_FILE it for project memory context.

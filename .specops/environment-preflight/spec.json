@@ -26,13 +26,7 @@
   },
   "specDependencies": [],
   "relatedSpecs": [
-    {
-      "specId": "depth-calibration",
-      "relationship": "same-initiative"
-    },
-    {
-      "specId": "confidence-gating",
-      "relationship": "same-initiative"
-    }
+    "depth-calibration",
+    "confidence-gating"
   ]
 }

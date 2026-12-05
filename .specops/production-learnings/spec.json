@@ -12,7 +12,7 @@
   },
   "reviewers": [],
   "reviewRounds": 0,
-  "approvals": [],
+  "approvals": 0,
   "requiredApprovals": 0,
   "specDependencies": []
 }

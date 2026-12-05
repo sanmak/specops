@@ -16,7 +16,7 @@
 
 #### Findings Detail
 
-<!-- For each dimension, list findings with confidence classification -->
+<!-- For each dimension, list findings with confidence classification. Canonical tiers (core/evaluation.md): HIGH >= 0.80, MODERATE 0.60-0.79, LOW < 0.60. -->
 
 **[Dimension Name]:**
 
@@ -50,7 +50,7 @@
 
 #### Findings Detail
 
-<!-- For each dimension, list findings with confidence classification -->
+<!-- For each dimension, list findings with confidence classification. Canonical tiers (core/evaluation.md): HIGH >= 0.80, MODERATE 0.60-0.79, LOW < 0.60. -->
 
 **[Dimension Name]:**
 
@@ -124,7 +124,7 @@
 <!-- For each auto_fix finding: applied successfully / failed and reclassified as gated_fix -->
 
 ### Gated Fix Batch
-<!-- For each gated_fix finding: proposed change summary, approval status -->
+<!-- For each gated_fix finding: proposed change summary, approval status (approved / rejected / withheld pending approval on non-interactive platforms) -->
 
 ### Manual Findings
 <!-- For each manual finding: reported to developer, no fix attempted -->

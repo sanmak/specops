@@ -42,7 +42,7 @@ Phase 3, step 1 (Implementation gates):
 ```
 Project type detection (reuse from test command detection):
 - npm/yarn: check FILE_EXISTS(`node_modules/`)
-- Python: check FILE_EXISTS(`.venv/`) or FILE_EXISTS(`__pycache__/`)
+- Python: check FILE_EXISTS(`.venv/pyvenv.cfg`) or FILE_EXISTS(`venv/pyvenv.cfg`) (`__pycache__/` is not evidence of installed dependencies)
 - Rust: check FILE_EXISTS(`target/`)
 - Go (vendor): check FILE_EXISTS(`vendor/`)
 

@@ -141,7 +141,9 @@ if evaluationEnabled:
     // Parse JSON response
     evaluationResponse = dispatch evaluation with headless: true
 
-    if evaluationResponse is valid JSON:
+    // Usable only when status == "success" and scores, verdict, findings are present and non-null.
+    // A "failure"/"partial" status or a missing field takes the fallback branch.
+    if evaluationResponse is valid JSON AND status == "success" AND scores, verdict, findings present:
         evaluationScores = evaluationResponse.scores
         overallVerdict = evaluationResponse.verdict
         findings = evaluationResponse.findings

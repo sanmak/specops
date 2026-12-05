@@ -20,7 +20,7 @@ WHEN Phase 3 implementation gates begin, THE SYSTEM SHALL detect the project's t
 ### FR-2: Dependency Installation Check
 
 <!-- EARS: Event-Driven -->
-WHEN Phase 3 implementation gates begin, THE SYSTEM SHALL verify that project dependencies are installed by checking for the presence of the dependency directory: `node_modules/` for npm/yarn projects, `.venv/` or `__pycache__/` for Python projects, `target/` for Rust projects, `vendor/` for Go vendor projects.
+WHEN Phase 3 implementation gates begin, THE SYSTEM SHALL verify that project dependencies are installed by checking for the presence of the dependency directory: `node_modules/` for npm/yarn projects, a project virtual environment (`.venv/pyvenv.cfg` or `venv/pyvenv.cfg`) for Python projects, `target/` for Rust projects, `vendor/` for Go vendor projects.
 
 <!-- EARS: Unwanted Behavior -->
 IF the expected dependency directory is missing, THEN THE SYSTEM SHALL warn the user: "Dependencies may not be installed. Run [detected install command] before proceeding." and continue (non-blocking).

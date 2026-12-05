@@ -17,7 +17,7 @@ Add a new subsection to `core/evaluation.md` after "### Multi-Persona Review Int
 5. Routing procedure (step-by-step algorithm: for each finding, assess signals, apply matrix, apply overrides)
 6. Auto-fix execution protocol (apply fix, verify no test breakage, revert + reclassify on failure)
 7. Gated fix batching protocol (collect all gated items, present as single batch, handle approval)
-8. Platform adaptation for non-interactive (gated_fix -> auto_fix when canAskInteractive is false)
+8. Platform adaptation for non-interactive (gated_fix withheld and reported when canAskInteractive is false)
 
 Update the existing "### Feedback Loop" section:
 - Phase 4B remediation now separates findings by fix class before acting
@@ -50,7 +50,7 @@ Modify `core/pipeline.md` to integrate action routing into the pipeline cycle:
 
 1. In the pipeline cycle pseudocode, after the evaluation verdict check, add action routing classification of failing findings.
 2. Apply auto_fix items within the cycle before checking for gated items.
-3. On non-interactive platforms, also apply gated_fix items within the cycle.
+3. On non-interactive platforms, withhold gated_fix items (do not apply them) and exclude them from task reset within the cycle.
 4. On interactive platforms, batch gated items for approval between cycles.
 5. Manual and advisory items are reported at cycle end.
 6. Update the "Pipeline Safety" section to note that auto-fix items respect the same safety rules as manual implementation.

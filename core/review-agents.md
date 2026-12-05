@@ -135,7 +135,7 @@ The combined pattern set (defaults + extended) is the Security persona's effecti
 **Step 4A.2.5** (runs after the adversarial evaluator's dimension scoring at step 4A.2):
 
 1. **Determine active personas**: For each persona in the registry, evaluate its triggering conditions to determine activation. Record an activation reason for every persona.
-   a. Collect changed files from `implementation.md` session log "Files to Modify" entries.
+   a. Collect changed files from `implementation.md` session log "Files to Modify" entries. Validate every collected path and every `filePatterns` entry before use: it must be relative, resolve inside the repository root, and contain no `../` traversal segments. Discard (and record in the activation notes) any path or pattern that is absolute or escapes the repository root; never READ_FILE a discarded path.
    b. Check for manual overrides: scan the user's original request text for `--with-<persona-name>-review` patterns (e.g., `--with-security-review`).
    c. For each persona:
       - If a manual override is present for this persona: activate. Activation reason: "manual override (--with-<name>-review)".
@@ -167,13 +167,13 @@ The combined pattern set (defaults + extended) is the Security persona's effecti
 
 4. **Deduplicate**: Group findings by file path and line range. Within each group:
    - Merge findings that reference the same code location (overlapping line range within 5 lines).
-   - Use the most conservative severity (lowest P-number wins: P0 > P1 > P2 > P3).
-   - Use the most conservative confidence (highest tier wins: HIGH > MODERATE > LOW).
+   - Keep each contributing finding's (severity, confidence) pair intact. Never combine severity from one finding with confidence from another -- that could fabricate a finding no persona made (e.g., P1/LOW merged with P3/HIGH must not become P1/HIGH).
+   - Choose the merged finding's representative pair from a single contributing finding: among contributing findings with HIGH or MODERATE confidence, take the one with the lowest P-number (P0 > P1 > P2 > P3), breaking ties by higher confidence. If every contributing finding is LOW confidence, take the one with the lowest P-number.
    - Preserve all evidence from contributing personas.
-   - Record disagreements: if personas disagree on severity, note "Severity disagreement: [persona-A] classified P[X], [persona-B] classified P[Y]. Using P[min(X,Y)] (conservative)."
+   - Record disagreements: if personas disagree on severity, note "Severity disagreement: [persona-A] classified P[X]/[confidence], [persona-B] classified P[Y]/[confidence]. Using the pair from [persona] (most severe finding with HIGH or MODERATE confidence)."
 
 5. **Determine review verdict**:
-   - If any deduplicated finding has severity P0 or P1 AND confidence HIGH or MODERATE: verdict is `fail` (triggers remediation).
+   - If any deduplicated finding has severity P0 or P1 AND confidence HIGH or MODERATE (using its representative pair from step 4): verdict is `fail` (triggers remediation).
    - If all findings are P2/P3 or LOW confidence: verdict is `pass` (findings are advisory).
    - LOW confidence findings never contribute to a fail verdict regardless of severity.
 

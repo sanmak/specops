@@ -17,15 +17,18 @@
   "specDependencies": [
     {
       "specId": "workflow-enforcement-gates",
-      "required": true
+      "required": true,
+      "reason": "Established enforcement pattern"
     },
     {
       "specId": "plan-to-specops-automation",
-      "required": true
+      "required": true,
+      "reason": "Current from-plan workflow"
     },
     {
       "specId": "context-aware-dispatch",
-      "required": true
+      "required": true,
+      "reason": "Moved enforcement to dispatcher"
     }
   ]
 }

@@ -73,9 +73,8 @@ CRITICAL: Never invent a version number. It MUST come from one of the steps abov
    - If not greenfield, proceed with the original steps 8 and 9 below.
 8. **(Brownfield/migration only)** Explore codebase to understand existing patterns and architecture
 9. **(Brownfield/migration only)** Identify affected files, components, and dependencies — produce a concrete list of affected file paths for `fileMatch` steering file evaluation
-9.5. **Scope Assessment (always runs)**: Run the Scope Assessment Gate from the Spec Decomposition module (`core/decomposition.md` section 1). This step is unconditional — it runs for every spec regardless of project size, vertical, or configuration. However, if the depth flag (step 9.7) is `lightweight`, this gate passes trivially — skip complexity signal evaluation and proceed as a single spec. The gate evaluates the user's feature request against 5 complexity signals (independent deliverables, distinct code domains, language signals, estimated task count, independent criteria clusters). If 2+ signals are present, decomposition is recommended and the interactive/non-interactive flow from the decomposition module is followed. If decomposition is approved, an initiative is created and the current spec becomes the first spec in the initiative. If decomposition is not recommended or is declined, proceed as a single spec.
-9.7. **Depth assessment**: Compute the depth flag that calibrates ceremony to complexity. If a depth override was detected in step 6, use the override value. Otherwise, compute from three signals available at this point:
-   - **Signal 1 — Estimated task count**: From the scope assessment or request analysis, estimate the number of implementation tasks.
+9.3. **Depth assessment**: Compute the depth flag that calibrates ceremony to complexity. If a depth override was detected in step 6, use the override value. Otherwise, compute from three signals available at this point:
+   - **Signal 1 — Estimated task count**: From request analysis alone, estimate the number of implementation tasks. Scope Assessment (step 9.5) has not run yet and must not be used as an input here — step 9.5 depends on the depth flag computed by this step.
    - **Signal 2 — File domain breadth**: Count the number of distinct top-level directories in the affected files identified in step 9 (or step 8g for greenfield). A single directory = 1, multiple directories within one code domain = 2, directories spanning core logic and build/test/platform infrastructure = 3+.
    - **Signal 3 — New dependency presence**: Check if the user's request mentions installing new packages, adding dependencies, or references specific third-party libraries not already in the project.
    - **Depth computation**:
@@ -84,6 +83,7 @@ CRITICAL: Never invent a version number. It MUST come from one of the steps abov
      - `standard`: all other cases (default)
    - Record the depth flag in the Phase 1 Context Summary as `- Depth: <flag> [computed | user override]`.
    - EDIT_FILE `<specsDir>/<spec-name>/spec.json` to set `"depth": "<flag>"` when the spec is created in Phase 2.
+9.5. **Scope Assessment (always runs)**: Run the Scope Assessment Gate from the Spec Decomposition module (`core/decomposition.md` section 1). This step is unconditional — it runs for every spec regardless of project size, vertical, or configuration. However, if the depth flag (step 9.3) is `lightweight`, this gate passes trivially — skip complexity signal evaluation and proceed as a single spec. The gate evaluates the user's feature request against 5 complexity signals (independent deliverables, distinct code domains, language signals, estimated task count, independent criteria clusters). If 2+ signals are present, decomposition is recommended and the interactive/non-interactive flow from the decomposition module is followed. If decomposition is approved, an initiative is created and the current spec becomes the first spec in the initiative. If decomposition is not recommended or is declined, proceed as a single spec.
 
 ### Phase 2: Create Specification
 
@@ -180,13 +180,13 @@ See "Collaborative Spec Review" module for the full review workflow including re
         Record the detected test command in `implementation.md`.
       - **Dependency installation check**: Based on the project type detected above, check for the expected dependency directory:
         - npm/yarn: FILE_EXISTS(`node_modules/`). If missing, NOTIFY_USER("Dependencies may not be installed. Run `npm install` (or `yarn install` if FILE_EXISTS(`yarn.lock`)) before proceeding.").
-        - Python: FILE_EXISTS(`.venv/`) or FILE_EXISTS(`__pycache__/`). If both missing, NOTIFY_USER("Python dependencies may not be installed. Run `pip install -r requirements.txt` or `pip install -e .` before proceeding.").
+        - Python: FILE_EXISTS(`.venv/pyvenv.cfg`) or FILE_EXISTS(`venv/pyvenv.cfg`) (a virtual environment created in the project). Do not treat `__pycache__/` as evidence of installed dependencies -- it only shows that some Python file was executed. If neither file exists, NOTIFY_USER("Python dependencies may not be installed. Run `pip install -r requirements.txt` or `pip install -e .` before proceeding.").
         - Rust: FILE_EXISTS(`target/`). If missing, NOTIFY_USER("Rust dependencies may not be built. Run `cargo build` before proceeding.").
         - Go (with vendor): FILE_EXISTS(`vendor/`). If missing, NOTIFY_USER("Go vendor directory missing. Run `go mod download` before proceeding.").
         This check is non-blocking -- warn and continue.
       - **Git branch state check**: RUN_COMMAND(`git status --porcelain`). Parse the output:
         - If the command fails (not a git repo), skip this check silently.
-        - If any output lines start with `UU`, `AA`, `DD`, `AU`, or `UA`: merge conflicts detected. NOTIFY_USER("Merge conflicts detected in: [file list]. Resolve conflicts before implementation.") and STOP -- do not proceed to implementation.
+        - If any output lines start with `UU`, `AA`, `DD`, `AU`, `UA`, `DU`, or `UD`: merge conflicts detected. NOTIFY_USER("Merge conflicts detected in: [file list]. Resolve conflicts before implementation.") and STOP -- do not proceed to implementation.
         - If output is non-empty but no conflict markers: NOTIFY_USER("Working tree has uncommitted changes.") -- non-blocking warning, continue.
         - If output is empty: clean state.
       - **Pre-flight summary**: NOTIFY_USER with a concise summary: "Environment pre-flight: Test command: [detected or none] | Dependencies: [OK or warning] | Git state: [clean / dirty / BLOCKED: conflicts]".

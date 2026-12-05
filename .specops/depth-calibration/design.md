@@ -6,7 +6,7 @@ The depth calibration system is implemented as inline additions to existing core
 
 ### Depth Assessment Algorithm
 
-The complexity assessment runs at the end of Phase 1, after scope assessment (step 9.5) but before Phase 2 entry. It uses three signals already available at that point:
+The complexity assessment runs in Phase 1 at step 9.3, after affected-file identification (step 9) and before scope assessment (step 9.5), because scope assessment reads the depth flag. (Originally placed at step 9.7 after scope assessment; moved to remove the circular dependency found in PR review.) It uses three signals already available at that point:
 
 ```
 Signal 1: Estimated task count (from request analysis)
@@ -71,7 +71,7 @@ Add `depth` field to `spec-schema.json` (the per-spec schema), not to `schema.js
 
 | File | Change |
 |---|---|
-| `core/workflow.md` | Add depth assessment step (9.7), add conditional behavior to steps 3.5, 9.5, 6.85, Phase 4A |
+| `core/workflow.md` | Add depth assessment step (9.3, originally 9.7), add conditional behavior to steps 3.5, 9.5, 6.85, Phase 4A |
 | `core/dispatcher.md` | Pass depth flag in Shared Context Block |
 | `core/config-handling.md` | Document depth flag in spec.json structure |
 | `spec-schema.json` | Add `depth` field to spec schema |

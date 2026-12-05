@@ -5,7 +5,7 @@ Validates:
 2. No raw abstract tool operations remain in outputs
 3. Platform-specific format requirements are met
 4. Generated files are non-empty
-5. Claude split output: dispatcher + monolithic backup + 15 mode files
+5. Claude split output: dispatcher + monolithic backup + 16 mode files
 6. Skills directory synced with platform output
 """
 
@@ -27,7 +27,7 @@ EXPECTED_OUTPUTS = {
     "antigravity": "specops.md",
 }
 
-# Claude split output: 15 mode files (from core/mode-manifest.json)
+# Claude split output: 16 mode files (from core/mode-manifest.json)
 EXPECTED_CLAUDE_MODES = [
     "audit.md",
     "explore.md",
@@ -162,7 +162,7 @@ def test_claude_split_output():
         else:
             print(f"PASS: Claude SKILL.monolithic.md exists ({len(content)} chars)")
 
-    # 3. modes/ directory exists with exactly 13 .md files
+    # 3. modes/ directory exists with exactly 16 .md files
     if not os.path.isdir(modes_dir):
         print("FAIL: Claude modes/ directory not found")
         errors += 1

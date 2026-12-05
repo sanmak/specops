@@ -42,9 +42,11 @@ Each finding produced during evaluation (spec or implementation) carries a confi
 
 | Tier | Range | Evidence Requirements | Scoring Impact |
 | ------ | ------- | ---------------------- | ---------------- |
-| HIGH | >= 0.80 | (1) Specific file path and line reference, (2) quoted or described code passage, (3) concrete consequence or impact statement. All three required. | Counts toward pass/fail scoring |
-| MODERATE | 0.60-0.79 | (1) File path or code pattern reference, (2) likely impact statement. Both required. | Counts toward pass/fail scoring |
+| HIGH | >= 0.80 | (1) Specific file path and line or section reference, (2) quoted or described passage from that artifact, (3) concrete consequence or impact statement. All three required. | Counts toward pass/fail scoring |
+| MODERATE | 0.60-0.79 | (1) File path, artifact section, or code pattern reference, (2) likely impact statement. Both required. | Counts toward pass/fail scoring |
 | LOW | < 0.60 | No minimum evidence required | Advisory only -- excluded from pass/fail scoring |
+
+Evidence requirements are artifact-agnostic. During spec evaluation the referenced artifact is a spec document (e.g., `requirements.md` FR-2, `design.md` section D3, `tasks.md` Task 4) and the passage is spec text. During implementation evaluation the artifact is a source or test file and the passage is code. A spec finding is never downgraded for lacking code evidence.
 
 **Evidence validation rules:**
 
@@ -271,6 +273,16 @@ Each finding is assessed on three signals before applying the Routing Decision M
 - **LOW confidence override**: Any finding with confidence < 0.60 (LOW tier) is classified as `advisory` regardless of the matrix result. LOW confidence findings lack sufficient evidence for any fix attempt.
 - **P3 severity override**: Any finding with severity P3 is classified as `advisory`, unless the matrix already yielded `auto_fix` (trivial fixes should still be auto-fixed even at P3).
 
+**Severity for evaluator findings**: Persona findings carry a P0-P3 severity assigned by the persona. Adversarial evaluator dimension findings do not, so before routing assign each one a severity deterministically from its dimension score:
+
+Apply the first rule that matches:
+
+1. Dimension score >= `minScore` (dimension passed): P3
+2. Dimension score <= 4 (significant problems or broken): P1
+3. Otherwise (failed, score 5 or higher): P2
+
+Record derived severities as "P[N] (derived from score [S])" in the evaluation report. Derived severities are used only for action routing (including the P3 override). They do not change the multi-persona review verdict, which counts persona findings only.
+
 **Routing procedure** (for each finding after aggregation):
 
 1. If the finding has LOW confidence (< 0.60): classify as `advisory`. Done.
@@ -285,19 +297,21 @@ Each finding is assessed on three signals before applying the Routing Decision M
 
 1. Collect all findings classified as `auto_fix`.
 2. For each auto_fix finding, in order:
-   a. EDIT_FILE to apply the fix as specified in the finding's remediation instruction.
+   a. For each file the fix will modify, READ_FILE it first and keep its full original content as a rollback snapshot. Then EDIT_FILE to apply the fix as specified in the finding's remediation instruction.
    b. If `canExecuteCode` is true, RUN_COMMAND the project's test suite. If any test that was previously passing now fails, the auto-fix introduced a regression.
    c. If the fix succeeds (no edit errors, no test regressions): log the fix in `implementation.md` as "Auto-fixed: [finding ID] -- [description]".
-   d. If the fix fails (edit error or test regression): revert the change, reclassify the finding as `gated_fix`, and log "Auto-fix failed for [finding ID] -- reclassified as gated_fix. Reason: [error/regression details]".
+   d. If the fix fails (edit error or test regression): roll back by WRITE_FILE-ing each snapshot from step a back to its file (restoring the exact original content), reclassify the finding as `gated_fix`, and log "Auto-fix failed for [finding ID] -- reclassified as gated_fix. Reason: [error/regression details]".
 3. After all auto_fix items are processed, proceed to gated_fix batching.
 
 **Gated fix batching protocol** (Phase 4B, after auto-fix):
 
 1. Collect all findings classified as `gated_fix` (including those reclassified from failed auto-fixes).
 2. If `canAskInteractive` is true: present all gated fixes as a single batch to the developer via ASK_USER. For each finding, show: finding ID, description, proposed change (file path + change summary), and risk assessment. The developer can approve all, reject all, or selectively approve individual fixes.
-3. If `canAskInteractive` is false: treat all `gated_fix` items as `auto_fix` and apply them without asking. On non-interactive platforms, the developer reviews changes in the git diff after completion.
+3. If `canAskInteractive` is false: do NOT apply any `gated_fix` item. Gated fixes require explicit developer approval, which is unavailable on this platform. Reclassify each as `manual` and mark it **withheld** (pending approval), include its proposed change and risk assessment in the report, and NOTIFY_USER that these fixes were not applied and need a follow-up approval.
 4. Apply approved gated fixes. Log each in `implementation.md`.
-5. Rejected gated fixes are reclassified as `manual` and reported to the developer.
+5. Rejected gated fixes are reclassified as `manual`, marked **withheld**, and reported to the developer.
+
+**Withheld findings**: A withheld finding's proposed change must not be applied by any later step, in this iteration or a later one, unless the developer approves it in a later interactive session. This includes re-implementing tasks from `tasks.md` (Implementation evaluation feedback, step 7) and the pipeline's task reset between cycles. Re-implementation may only target the non-withheld parts of a failing dimension; if a failing dimension has only withheld findings, do not re-implement for it -- report that it is blocked on developer approval.
 
 **Manual and advisory reporting** (Phase 4B, after gated fixes):
 
@@ -321,10 +335,10 @@ When implementation evaluation fails, the evaluator has written remediation inst
 1. READ_FILE `<specsDir>/<spec-name>/evaluation.md` to get the failing dimensions, remediation instructions, and (if present) persona findings with finding IDs, evidence, and remediation instructions.
 2. **Action routing classification**: For each finding (dimension-based or persona-based), apply the Action Routing procedure to classify it into a fix class (auto_fix, gated_fix, manual, advisory).
 3. **Auto-fix execution**: Apply all `auto_fix` classified findings immediately following the auto-fix execution protocol. Log results in `implementation.md`.
-4. **Gated fix batching**: Present all `gated_fix` findings as a batch for developer approval (or auto-apply on non-interactive platforms) following the gated fix batching protocol.
+4. **Gated fix batching**: Present all `gated_fix` findings as a batch for developer approval following the gated fix batching protocol. On non-interactive platforms, gated fixes are not applied; they are withheld and reported.
 5. **Manual reporting**: Report all `manual` findings to the developer with full context. Do not attempt fixes.
 6. **Advisory reporting**: Include `advisory` findings in the evaluation report for context. No action taken.
-7. For dimension failures not addressed by auto-fix or gated-fix (e.g., broad code quality issues), identify which tasks in tasks.md relate to the failing dimensions and re-implement those tasks following the remediation instructions.
+7. For dimension failures not addressed by auto-fix or approved gated-fix (e.g., broad code quality issues), identify which tasks in tasks.md relate to the failing dimensions and re-implement those tasks following the remediation instructions. Exclude any task or change whose purpose is a withheld finding's proposed change (see Withheld findings). If every remaining finding for a failing dimension is withheld, skip re-implementation for that dimension and report it as blocked on developer approval.
 8. After remediation: re-run Phase 4A implementation evaluation (increment iteration counter).
 
 **Zero-progress detection:**

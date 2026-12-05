@@ -4,7 +4,7 @@
 
 The adversarial evaluation system currently treats all findings with equal weight. The "mandatory finding per dimension" rule incentivizes generic filler findings to meet the quota. This creates noise that erodes developer trust -- when 2 of 4 findings are clearly padding, developers stop reading evaluation results.
 
-Confidence gating adds tiered evidence requirements to findings: HIGH confidence requires direct code citations, MODERATE requires pattern-level evidence, and LOW (below 0.50) is advisory-only and excluded from pass/fail scoring.
+Confidence gating adds tiered evidence requirements to findings: HIGH confidence requires direct code citations, MODERATE requires pattern-level evidence, and LOW (below 0.60) is advisory-only and excluded from pass/fail scoring.
 
 ## Product Requirements
 

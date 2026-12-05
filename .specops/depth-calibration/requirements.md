@@ -9,7 +9,7 @@ SpecOps runs the same full ceremony for a 2-task typo fix as for a 20-task cross
 ### FR-1: Complexity Assessment in Phase 1
 
 <!-- EARS: Event-Driven -->
-WHEN Phase 1 completes step 9.5 (Scope Assessment), THE SYSTEM SHALL assess complexity using three signals: estimated task count, file domain breadth (number of distinct directories modified), and presence of new dependencies. THE SYSTEM SHALL compute a depth flag from these signals.
+WHEN Phase 1 completes step 9 (affected-file identification), and BEFORE step 9.5 (Scope Assessment), THE SYSTEM SHALL assess complexity at step 9.3 using three signals: estimated task count (from request analysis only, since Scope Assessment depends on the depth flag and has not run yet), file domain breadth (number of distinct directories modified), and presence of new dependencies. THE SYSTEM SHALL compute a depth flag from these signals.
 
 **Acceptance Criteria:**
 - [x] Task count <= 2 AND single directory domain AND no new dependencies = `lightweight`
@@ -44,8 +44,8 @@ WHILE the depth flag is `deep`, THE SYSTEM SHALL force a repo map refresh, run s
 WHERE the user provides an explicit depth flag in their request (e.g., "lightweight", "quick", "deep dive", "thorough"), THE SYSTEM SHALL use the user-specified depth instead of the computed depth and record the override in `implementation.md`.
 
 **Acceptance Criteria:**
-- [x] "quick" or "lightweight" in user request forces `lightweight` depth
-- [x] "thorough" or "deep" or "deep dive" in user request forces `deep` depth
+- [x] "quick", "lightweight", "simple", "trivial", or "minor" in user request forces `lightweight` depth
+- [x] "thorough", "deep", "deep dive", "exhaustive", or "comprehensive" in user request forces `deep` depth
 - [x] Override is recorded as `- Depth: <flag> (user override)` in Context Summary
 
 ### FR-4: Dispatcher Integration

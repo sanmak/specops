@@ -26,7 +26,7 @@
 
 | # | Finding | Confidence | Evidence | Impact |
 |---|---------|-----------|----------|--------|
-| 1 | The matrix does not explicitly cover "Deterministic + Wide + High" -- row 5 uses "Any" for scope but this is the only High risk row | MODERATE (0.65) | requirements.md FR-2 decision matrix | The "Any" covers it implicitly, but a reader may miss that Wide + High is manual |
+| 1 | The matrix does not explicitly cover "Deterministic + Wide + High" -- row 5 uses "Any" for scope but this is the only High-risk row | MODERATE (0.65) | requirements.md FR-2 decision matrix | The "Any" covers it implicitly, but a reader may miss that Wide + High is manual |
 
 **Design Coherence:**
 

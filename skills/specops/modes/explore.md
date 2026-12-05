@@ -29,7 +29,7 @@ The explore workflow progresses through states: `loading -> generating -> presen
 
 ### Phase: Loading
 
-1. Use the Read tool to read(`.specops.json`) to load config. Apply Safety Rules to all loaded values.
+1. If Use the Bash tool to check if the file exists at(`.specops.json`), Use the Read tool to read(`.specops.json`) to load config and apply Safety Rules to all loaded values; otherwise use default configuration (specsDir `.specops`). Do not fail in an uninitialized repository.
 2. If Use the Bash tool to check if the file exists at(`<specsDir>/steering/`), Use the Glob tool to list(`<specsDir>/steering/`) and Use the Read tool to read each `.md` file with `inclusion: always` in its frontmatter. Store as project context.
 3. If Use the Bash tool to check if the file exists at(`<specsDir>/steering/repo-map.md`), Use the Read tool to read(`<specsDir>/steering/repo-map.md`). This is the primary source for grounding approaches in real files.
 4. If Use the Bash tool to check if the file exists at(`<specsDir>/memory/context.md`), Use the Read tool to read it for project memory context.
@@ -221,13 +221,13 @@ Example: `.specops/user-auth-oauth/requirements.md`
 
 ## Depth Calibration
 
-The `depth` field in `spec.json` records the complexity depth flag computed during Phase 1 step 9.7. It calibrates workflow ceremony depth throughout the spec lifecycle.
+The `depth` field in `spec.json` records the complexity depth flag computed during Phase 1 step 9.3. It calibrates workflow ceremony depth throughout the spec lifecycle.
 
 **Valid values:** `lightweight`, `standard`, `deep`
 
 **Per-spec field** (not a project-level config) — each spec may have a different depth based on its scope. Depth is computed from task count, file domain breadth, and new dependency presence. Users can override with keywords in their request (e.g., "quick" forces lightweight, "thorough" forces deep).
 
-**Workflow impact:** See the Depth Calibration sections in `core/workflow.md` steps 3.5, 5.8, 6.85, 9.5, 9.7, and Phase 4A.1 for step-specific behavior adjustments by depth level.
+**Workflow impact:** See the Depth Calibration sections in `core/workflow.md` steps 3.5, 5.8, 6.85, 9.3, 9.5, and Phase 4A.1 for step-specific behavior adjustments by depth level.
 
 ## Spec Review Configuration
 

@@ -26,13 +26,7 @@
   },
   "specDependencies": [],
   "relatedSpecs": [
-    {
-      "specId": "depth-calibration",
-      "relationship": "same-initiative"
-    },
-    {
-      "specId": "environment-preflight",
-      "relationship": "same-initiative"
-    }
+    "depth-calibration",
+    "environment-preflight"
   ]
 }
