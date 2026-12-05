@@ -124,10 +124,8 @@ shellcheck setup.sh verify.sh scripts/bump-version.sh scripts/run-tests.sh scrip
 # Run verification
 bash verify.sh
 
-# Run test suite
-python3 tests/check_schema_sync.py
-python3 tests/test_platform_consistency.py
-python3 tests/test_build.py
+# Run test suite (all tests, with summary)
+bash scripts/run-tests.sh
 ```
 
 ## Commit Guidelines

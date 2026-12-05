@@ -1,5 +1,6 @@
 """Validate initiative-schema.json is well-formed and test examples against it."""
 
+import glob
 import json
 import sys
 
@@ -552,6 +553,26 @@ def main():
         "order": [[f"wave-{i}"] for i in range(21)],
         "status": "active"
     }, "Rejects initiative with order exceeding maxItems (>20 waves)"))
+
+    # --- Real initiative files validated against the schema ---
+    print("\n--- Real Initiative Validation ---")
+    initiative_files = sorted(glob.glob(".specops/initiatives/*.json"))
+    if not initiative_files:
+        print("FAIL: no files matched .specops/initiatives/*.json")
+        check(False)
+    validator = Draft7Validator(schema)
+    for path in initiative_files:
+        with open(path) as f:
+            instance = json.load(f)
+        errors = sorted(validator.iter_errors(instance), key=lambda e: list(e.absolute_path))
+        if errors:
+            for err in errors:
+                loc = "/".join(str(p) for p in err.absolute_path) or "<root>"
+                print(f"FAIL: initiative {path} at {loc} - {err.message}")
+            check(False)
+        else:
+            print(f"PASS: initiative {path}")
+            check(True)
 
     # --- Summary ---
     print(f"\n{'=' * 40}")

@@ -38,6 +38,7 @@ python3 tests/test_schema_constraints.py
 python3 tests/test_spec_schema.py
 python3 tests/test_initiative_schema.py
 python3 tests/check_schema_sync.py
+python3 tests/test_repo_consistency.py
 
 # Version bumping
 bash scripts/bump-version.sh <new-version> --checksums

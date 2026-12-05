@@ -47,7 +47,9 @@ run_test "Schema constraints"               "python3 tests/test_schema_constrain
 run_test "Schema structure validation"       "python3 tests/check_schema_sync.py"
 run_test "Platform consistency"             "python3 tests/test_platform_consistency.py"
 run_test "Spec schema validation"           "python3 tests/test_spec_schema.py"
+run_test "Initiative schema validation"     "python3 tests/test_initiative_schema.py"
 run_test "Build system"                     "python3 tests/test_build.py"
+run_test "Repo consistency"                 "python3 tests/test_repo_consistency.py"
 
 # Conditional: spec artifact linting (only if specsDir exists)
 if [ -d "$ROOT_DIR/.specops" ]; then

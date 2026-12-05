@@ -174,11 +174,12 @@ specops/
 ├── tests/                                # Test suite
 │   ├── test_schema_validation.py         # Validates example configs against schema
 │   ├── test_schema_constraints.py        # Tests schema rejects invalid inputs
-│   ├── check_schema_sync.py             # Validates schema.json is well-formed
+│   ├── check_schema_sync.py             # Enforces schema conventions on schema.json and artifact schemas
 │   ├── test_platform_consistency.py      # Checks all platform outputs are consistent
 │   ├── test_build.py                     # Tests build system generates valid outputs
-│   ├── test_spec_schema.py              # Validates spec.json against spec-schema.json
-│   └── test_initiative_schema.py         # Validates initiative.json against initiative-schema.json
+│   ├── test_spec_schema.py              # Validates spec.json/index.json (fixtures and .specops/) against schemas
+│   ├── test_initiative_schema.py         # Validates initiatives (fixtures and .specops/) against initiative-schema.json
+│   └── test_repo_consistency.py          # Cross-file checks: checksum lists, validator markers, mode manifest
 │
 ├── .github/
 │   └── workflows/
