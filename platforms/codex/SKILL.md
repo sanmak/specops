@@ -79,9 +79,8 @@ CRITICAL: Never invent a version number. It MUST come from one of the steps abov
    - If not greenfield, proceed with the original steps 8 and 9 below.
 8. **(Brownfield/migration only)** Explore codebase to understand existing patterns and architecture
 9. **(Brownfield/migration only)** Identify affected files, components, and dependencies — produce a concrete list of affected file paths for `fileMatch` steering file evaluation
-9.5. **Scope Assessment (always runs)**: Run the Scope Assessment Gate from the Spec Decomposition module (`core/decomposition.md` section 1). This step is unconditional — it runs for every spec regardless of project size, vertical, or configuration. However, if the depth flag (step 9.7) is `lightweight`, this gate passes trivially — skip complexity signal evaluation and proceed as a single spec. The gate evaluates the user's feature request against 5 complexity signals (independent deliverables, distinct code domains, language signals, estimated task count, independent criteria clusters). If 2+ signals are present, decomposition is recommended and the interactive/non-interactive flow from the decomposition module is followed. If decomposition is approved, an initiative is created and the current spec becomes the first spec in the initiative. If decomposition is not recommended or is declined, proceed as a single spec.
-9.7. **Depth assessment**: Compute the depth flag that calibrates ceremony to complexity. If a depth override was detected in step 6, use the override value. Otherwise, compute from three signals available at this point:
-   - **Signal 1 — Estimated task count**: From the scope assessment or request analysis, estimate the number of implementation tasks.
+9.3. **Depth assessment**: Compute the depth flag that calibrates ceremony to complexity. If a depth override was detected in step 6, use the override value. Otherwise, compute from three signals available at this point:
+   - **Signal 1 — Estimated task count**: From request analysis alone, estimate the number of implementation tasks. Scope Assessment (step 9.5) has not run yet and must not be used as an input here — step 9.5 depends on the depth flag computed by this step.
    - **Signal 2 — File domain breadth**: Count the number of distinct top-level directories in the affected files identified in step 9 (or step 8g for greenfield). A single directory = 1, multiple directories within one code domain = 2, directories spanning core logic and build/test/platform infrastructure = 3+.
    - **Signal 3 — New dependency presence**: Check if the user's request mentions installing new packages, adding dependencies, or references specific third-party libraries not already in the project.
    - **Depth computation**:
@@ -90,6 +89,7 @@ CRITICAL: Never invent a version number. It MUST come from one of the steps abov
      - `standard`: all other cases (default)
    - Record the depth flag in the Phase 1 Context Summary as `- Depth: <flag> [computed | user override]`.
    - Edit the file at `<specsDir>/<spec-name>/spec.json` to set `"depth": "<flag>"` when the spec is created in Phase 2.
+9.5. **Scope Assessment (always runs)**: Run the Scope Assessment Gate from the Spec Decomposition module (`core/decomposition.md` section 1). This step is unconditional — it runs for every spec regardless of project size, vertical, or configuration. However, if the depth flag (step 9.3) is `lightweight`, this gate passes trivially — skip complexity signal evaluation and proceed as a single spec. The gate evaluates the user's feature request against 5 complexity signals (independent deliverables, distinct code domains, language signals, estimated task count, independent criteria clusters). If 2+ signals are present, decomposition is recommended and the interactive/non-interactive flow from the decomposition module is followed. If decomposition is approved, an initiative is created and the current spec becomes the first spec in the initiative. If decomposition is not recommended or is declined, proceed as a single spec.
 
 ### Phase 2: Create Specification
 
@@ -192,7 +192,7 @@ See "Collaborative Spec Review" module for the full review workflow including re
         This check is non-blocking -- warn and continue.
       - **Git branch state check**: Execute the command(`git status --porcelain`). Parse the output:
         - If the command fails (not a git repo), skip this check silently.
-        - If any output lines start with `UU`, `AA`, `DD`, `AU`, or `UA`: merge conflicts detected. Print to stdout("Merge conflicts detected in: [file list]. Resolve conflicts before implementation.") and STOP -- do not proceed to implementation.
+        - If any output lines start with `UU`, `AA`, `DD`, `AU`, `UA`, `DU`, or `UD`: merge conflicts detected. Print to stdout("Merge conflicts detected in: [file list]. Resolve conflicts before implementation.") and STOP -- do not proceed to implementation.
         - If output is non-empty but no conflict markers: Print to stdout("Working tree has uncommitted changes.") -- non-blocking warning, continue.
         - If output is empty: clean state.
       - **Pre-flight summary**: Print to stdout with a concise summary: "Environment pre-flight: Test command: [detected or none] | Dependencies: [OK or warning] | Git state: [clean / dirty / BLOCKED: conflicts]".
@@ -476,13 +476,13 @@ Example: `.specops/user-auth-oauth/requirements.md`
 
 ## Depth Calibration
 
-The `depth` field in `spec.json` records the complexity depth flag computed during Phase 1 step 9.7. It calibrates workflow ceremony depth throughout the spec lifecycle.
+The `depth` field in `spec.json` records the complexity depth flag computed during Phase 1 step 9.3. It calibrates workflow ceremony depth throughout the spec lifecycle.
 
 **Valid values:** `lightweight`, `standard`, `deep`
 
 **Per-spec field** (not a project-level config) — each spec may have a different depth based on its scope. Depth is computed from task count, file domain breadth, and new dependency presence. Users can override with keywords in their request (e.g., "quick" forces lightweight, "thorough" forces deep).
 
-**Workflow impact:** See the Depth Calibration sections in `core/workflow.md` steps 3.5, 5.8, 6.85, 9.5, 9.7, and Phase 4A.1 for step-specific behavior adjustments by depth level.
+**Workflow impact:** See the Depth Calibration sections in `core/workflow.md` steps 3.5, 5.8, 6.85, 9.3, 9.5, and Phase 4A.1 for step-specific behavior adjustments by depth level.
 
 ## Spec Review Configuration
 
@@ -2659,7 +2659,7 @@ The explore workflow progresses through states: `loading -> generating -> presen
 
 ### Phase: Loading
 
-1. Read the file at(`.specops.json`) to load config. Apply Safety Rules to all loaded values.
+1. If Check if the file exists at(`.specops.json`), Read the file at(`.specops.json`) to load config and apply Safety Rules to all loaded values; otherwise use default configuration (specsDir `.specops`). Do not fail in an uninitialized repository.
 2. If Check if the file exists at(`<specsDir>/steering/`), List the directory at(`<specsDir>/steering/`) and Read the file at each `.md` file with `inclusion: always` in its frontmatter. Store as project context.
 3. If Check if the file exists at(`<specsDir>/steering/repo-map.md`), Read the file at(`<specsDir>/steering/repo-map.md`). This is the primary source for grounding approaches in real files.
 4. If Check if the file exists at(`<specsDir>/memory/context.md`), Read the file at it for project memory context.
@@ -4566,17 +4566,17 @@ Each finding is assessed on three signals before applying the Routing Decision M
 
 1. Collect all findings classified as `auto_fix`.
 2. For each auto_fix finding, in order:
-   a. Edit the file at to apply the fix as specified in the finding's remediation instruction.
+   a. For each file the fix will modify, Read the file at it first and keep its full original content as a rollback snapshot. Then Edit the file at to apply the fix as specified in the finding's remediation instruction.
    b. If `canExecuteCode` is true, Execute the command the project's test suite. If any test that was previously passing now fails, the auto-fix introduced a regression.
    c. If the fix succeeds (no edit errors, no test regressions): log the fix in `implementation.md` as "Auto-fixed: [finding ID] -- [description]".
-   d. If the fix fails (edit error or test regression): revert the change, reclassify the finding as `gated_fix`, and log "Auto-fix failed for [finding ID] -- reclassified as gated_fix. Reason: [error/regression details]".
+   d. If the fix fails (edit error or test regression): roll back by Write the file at-ing each snapshot from step a back to its file (restoring the exact original content), reclassify the finding as `gated_fix`, and log "Auto-fix failed for [finding ID] -- reclassified as gated_fix. Reason: [error/regression details]".
 3. After all auto_fix items are processed, proceed to gated_fix batching.
 
 **Gated fix batching protocol** (Phase 4B, after auto-fix):
 
 1. Collect all findings classified as `gated_fix` (including those reclassified from failed auto-fixes).
 2. If `canAskInteractive` is true: present all gated fixes as a single batch to the developer via If uncertain, note assumptions in the spec and proceed. List any ambiguities for the user to review. For each finding, show: finding ID, description, proposed change (file path + change summary), and risk assessment. The developer can approve all, reject all, or selectively approve individual fixes.
-3. If `canAskInteractive` is false: treat all `gated_fix` items as `auto_fix` and apply them without asking. On non-interactive platforms, the developer reviews changes in the git diff after completion.
+3. If `canAskInteractive` is false: do NOT apply any `gated_fix` item. Gated fixes require explicit developer approval, which is unavailable on this platform. Reclassify each as `manual` (pending approval), include its proposed change and risk assessment in the report, and Print to stdout that these fixes were not applied and need a follow-up approval.
 4. Apply approved gated fixes. Log each in `implementation.md`.
 5. Rejected gated fixes are reclassified as `manual` and reported to the developer.
 
@@ -4776,7 +4776,7 @@ The combined pattern set (defaults + extended) is the Security persona's effecti
 **Step 4A.2.5** (runs after the adversarial evaluator's dimension scoring at step 4A.2):
 
 1. **Determine active personas**: For each persona in the registry, evaluate its triggering conditions to determine activation. Record an activation reason for every persona.
-   a. Collect changed files from `implementation.md` session log "Files to Modify" entries.
+   a. Collect changed files from `implementation.md` session log "Files to Modify" entries. Validate every collected path and every `filePatterns` entry before use: it must be relative, resolve inside the repository root, and contain no `../` traversal segments. Discard (and record in the activation notes) any path or pattern that is absolute or escapes the repository root; never Read the file at a discarded path.
    b. Check for manual overrides: scan the user's original request text for `--with-<persona-name>-review` patterns (e.g., `--with-security-review`).
    c. For each persona:
       - If a manual override is present for this persona: activate. Activation reason: "manual override (--with-<name>-review)".
@@ -4808,13 +4808,13 @@ The combined pattern set (defaults + extended) is the Security persona's effecti
 
 4. **Deduplicate**: Group findings by file path and line range. Within each group:
    - Merge findings that reference the same code location (overlapping line range within 5 lines).
-   - Use the most conservative severity (lowest P-number wins: P0 > P1 > P2 > P3).
-   - Use the most conservative confidence (highest tier wins: HIGH > MODERATE > LOW).
+   - Keep each contributing finding's (severity, confidence) pair intact. Never combine severity from one finding with confidence from another -- that could fabricate a finding no persona made (e.g., P1/LOW merged with P3/HIGH must not become P1/HIGH).
+   - Choose the merged finding's representative pair from a single contributing finding: among contributing findings with HIGH or MODERATE confidence, take the one with the lowest P-number (P0 > P1 > P2 > P3), breaking ties by higher confidence. If every contributing finding is LOW confidence, take the one with the lowest P-number.
    - Preserve all evidence from contributing personas.
-   - Record disagreements: if personas disagree on severity, note "Severity disagreement: [persona-A] classified P[X], [persona-B] classified P[Y]. Using P[min(X,Y)] (conservative)."
+   - Record disagreements: if personas disagree on severity, note "Severity disagreement: [persona-A] classified P[X]/[confidence], [persona-B] classified P[Y]/[confidence]. Using the pair from [persona] (most severe finding with HIGH or MODERATE confidence)."
 
 5. **Determine review verdict**:
-   - If any deduplicated finding has severity P0 or P1 AND confidence HIGH or MODERATE: verdict is `fail` (triggers remediation).
+   - If any deduplicated finding has severity P0 or P1 AND confidence HIGH or MODERATE (using its representative pair from step 4): verdict is `fail` (triggers remediation).
    - If all findings are P2/P3 or LOW confidence: verdict is `pass` (findings are advisory).
    - LOW confidence findings never contribute to a fail verdict regardless of severity.
 
@@ -6905,14 +6905,18 @@ while cycle < maxCycles:
         evaluationResponse = dispatch evaluation with headless: true
 
         // Parse structured response (with fallback)
-        if evaluationResponse is valid JSON with status, scores, verdict, findings:
+        // Only a complete, successful response is usable: valid JSON, status == "success",
+        // and non-null scores, verdict, and findings. A "failure" or "partial" status, a null
+        // verdict, or any missing field means evaluation state is incomplete and must NOT be
+        // scored or routed -- take the fallback branch instead.
+        if evaluationResponse is valid JSON AND evaluationResponse.status == "success" AND scores, verdict, findings are all present and non-null:
             evaluationScores = evaluationResponse.scores
             overallVerdict = evaluationResponse.verdict
             findings = evaluationResponse.findings
             // Persist evaluation results to evaluation.md for audit trail
             // Write the file at <specsDir>/<spec-name>/evaluation.md with formatted results
         else:
-            // Fallback: evaluation did not return valid headless JSON
+            // Fallback: evaluation did not return a usable headless response (invalid JSON, status failure/partial, or missing fields)
             // Read evaluation.md and parse markdown (backward compatibility)
             // Read the file at <specsDir>/<spec-name>/evaluation.md
             evaluationScores = map of category -> score from evaluation.md
@@ -6943,14 +6947,15 @@ while cycle < maxCycles:
 
         // Execute auto_fix items immediately (no developer interaction)
         // For each auto_fix finding: Edit the file at to apply fix, verify no test regression
-        // If auto_fix fails: revert, reclassify as gated_fix
+        // If auto_fix fails: restore the pre-edit file contents (snapshot taken via Read the file at before Edit the file at), reclassify as gated_fix
 
         // Handle gated_fix items based on platform capability
         if canAskInteractive:
             // Batch all gated_fix items and If uncertain, note assumptions in the spec and proceed. List any ambiguities for the user to review for approval
             // Apply approved fixes, reclassify rejected as manual
         else:
-            // Non-interactive: treat gated_fix as auto_fix (apply without asking)
+            // Non-interactive: do NOT apply gated_fix items (approval is unavailable).
+            // Reclassify as manual (pending approval) and report via Print to stdout.
 
         // Report manual findings to developer via Print to stdout (no fix attempted)
         // Include advisory findings in evaluation report (no action)

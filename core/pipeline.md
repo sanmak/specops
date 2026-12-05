@@ -65,14 +65,18 @@ while cycle < maxCycles:
         evaluationResponse = dispatch evaluation with headless: true
 
         // Parse structured response (with fallback)
-        if evaluationResponse is valid JSON with status, scores, verdict, findings:
+        // Only a complete, successful response is usable: valid JSON, status == "success",
+        // and non-null scores, verdict, and findings. A "failure" or "partial" status, a null
+        // verdict, or any missing field means evaluation state is incomplete and must NOT be
+        // scored or routed -- take the fallback branch instead.
+        if evaluationResponse is valid JSON AND evaluationResponse.status == "success" AND scores, verdict, findings are all present and non-null:
             evaluationScores = evaluationResponse.scores
             overallVerdict = evaluationResponse.verdict
             findings = evaluationResponse.findings
             // Persist evaluation results to evaluation.md for audit trail
             // WRITE_FILE <specsDir>/<spec-name>/evaluation.md with formatted results
         else:
-            // Fallback: evaluation did not return valid headless JSON
+            // Fallback: evaluation did not return a usable headless response (invalid JSON, status failure/partial, or missing fields)
             // Read evaluation.md and parse markdown (backward compatibility)
             // READ_FILE <specsDir>/<spec-name>/evaluation.md
             evaluationScores = map of category -> score from evaluation.md
@@ -103,14 +107,15 @@ while cycle < maxCycles:
 
         // Execute auto_fix items immediately (no developer interaction)
         // For each auto_fix finding: EDIT_FILE to apply fix, verify no test regression
-        // If auto_fix fails: revert, reclassify as gated_fix
+        // If auto_fix fails: restore the pre-edit file contents (snapshot taken via READ_FILE before EDIT_FILE), reclassify as gated_fix
 
         // Handle gated_fix items based on platform capability
         if canAskInteractive:
             // Batch all gated_fix items and ASK_USER for approval
             // Apply approved fixes, reclassify rejected as manual
         else:
-            // Non-interactive: treat gated_fix as auto_fix (apply without asking)
+            // Non-interactive: do NOT apply gated_fix items (approval is unavailable).
+            // Reclassify as manual (pending approval) and report via NOTIFY_USER.
 
         // Report manual findings to developer via NOTIFY_USER (no fix attempted)
         // Include advisory findings in evaluation report (no action)

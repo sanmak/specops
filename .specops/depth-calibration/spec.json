@@ -26,13 +26,7 @@
   },
   "specDependencies": [],
   "relatedSpecs": [
-    {
-      "specId": "confidence-gating",
-      "relationship": "same-initiative"
-    },
-    {
-      "specId": "environment-preflight",
-      "relationship": "same-initiative"
-    }
+    "confidence-gating",
+    "environment-preflight"
   ]
 }

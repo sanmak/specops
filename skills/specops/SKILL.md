@@ -153,7 +153,7 @@ The following context is prepended to every sub-agent prompt. It provides the mi
 <content of context.md and decisions.json, or "No memory loaded" if directory absent>
 
 **Depth Flag:**
-<depth flag from Phase 1 step 9.7 if available: "lightweight", "standard", or "deep". If not yet computed (non-spec modes), omit this field. The depth flag is computed by the spec mode during Phase 1 and calibrates ceremony depth throughout the workflow.>
+<depth flag from Phase 1 step 9.3 if available: "lightweight", "standard", or "deep". If not yet computed (non-spec modes), omit this field. The depth flag is computed by the spec mode during Phase 1 and calibrates ceremony depth throughout the workflow.>
 ```
 
 ## Safety Rules

@@ -285,17 +285,17 @@ Each finding is assessed on three signals before applying the Routing Decision M
 
 1. Collect all findings classified as `auto_fix`.
 2. For each auto_fix finding, in order:
-   a. EDIT_FILE to apply the fix as specified in the finding's remediation instruction.
+   a. For each file the fix will modify, READ_FILE it first and keep its full original content as a rollback snapshot. Then EDIT_FILE to apply the fix as specified in the finding's remediation instruction.
    b. If `canExecuteCode` is true, RUN_COMMAND the project's test suite. If any test that was previously passing now fails, the auto-fix introduced a regression.
    c. If the fix succeeds (no edit errors, no test regressions): log the fix in `implementation.md` as "Auto-fixed: [finding ID] -- [description]".
-   d. If the fix fails (edit error or test regression): revert the change, reclassify the finding as `gated_fix`, and log "Auto-fix failed for [finding ID] -- reclassified as gated_fix. Reason: [error/regression details]".
+   d. If the fix fails (edit error or test regression): roll back by WRITE_FILE-ing each snapshot from step a back to its file (restoring the exact original content), reclassify the finding as `gated_fix`, and log "Auto-fix failed for [finding ID] -- reclassified as gated_fix. Reason: [error/regression details]".
 3. After all auto_fix items are processed, proceed to gated_fix batching.
 
 **Gated fix batching protocol** (Phase 4B, after auto-fix):
 
 1. Collect all findings classified as `gated_fix` (including those reclassified from failed auto-fixes).
 2. If `canAskInteractive` is true: present all gated fixes as a single batch to the developer via ASK_USER. For each finding, show: finding ID, description, proposed change (file path + change summary), and risk assessment. The developer can approve all, reject all, or selectively approve individual fixes.
-3. If `canAskInteractive` is false: treat all `gated_fix` items as `auto_fix` and apply them without asking. On non-interactive platforms, the developer reviews changes in the git diff after completion.
+3. If `canAskInteractive` is false: do NOT apply any `gated_fix` item. Gated fixes require explicit developer approval, which is unavailable on this platform. Reclassify each as `manual` (pending approval), include its proposed change and risk assessment in the report, and NOTIFY_USER that these fixes were not applied and need a follow-up approval.
 4. Apply approved gated fixes. Log each in `implementation.md`.
 5. Rejected gated fixes are reclassified as `manual` and reported to the developer.
 

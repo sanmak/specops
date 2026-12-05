@@ -15,13 +15,13 @@
   "specDependencies": [
     {
       "specId": "confidence-gating",
-      "relationship": "uses-format",
-      "required": true
+      "required": true,
+      "reason": "Uses the confidence tier format defined by the confidence-gating spec"
     },
     {
       "specId": "adversarial-evaluation",
-      "relationship": "extends",
-      "required": true
+      "required": true,
+      "reason": "Extends the adversarial evaluation system with multi-persona review"
     }
   ],
   "evaluation": {
@@ -49,21 +49,9 @@
     }
   },
   "relatedSpecs": [
-    {
-      "specId": "depth-calibration",
-      "relationship": "same-initiative"
-    },
-    {
-      "specId": "environment-preflight",
-      "relationship": "same-initiative"
-    },
-    {
-      "specId": "action-routing",
-      "relationship": "same-initiative"
-    },
-    {
-      "specId": "solution-exploration",
-      "relationship": "same-initiative"
-    }
+    "depth-calibration",
+    "environment-preflight",
+    "action-routing",
+    "solution-exploration"
   ]
 }
