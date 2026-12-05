@@ -57,8 +57,13 @@ jobs:
             platforms/codex/platform.json \
             platforms/copilot/specops.instructions.md \
             platforms/copilot/platform.json \
+            platforms/antigravity/specops.md \
+            platforms/antigravity/platform.json \
             core/workflow.md \
             core/safety.md \
+            core/reconciliation.md \
+            core/engineering-discipline.md \
+            core/writing-quality.md \
             hooks/pre-commit \
             hooks/pre-push \
             scripts/install-hooks.sh \
@@ -80,6 +85,8 @@ jobs:
             platforms/codex/platform.json \
             platforms/copilot/specops.instructions.md \
             platforms/copilot/platform.json \
+            platforms/antigravity/specops.md \
+            platforms/antigravity/platform.json \
             .claude-plugin/ \
             CHECKSUMS.sha256
           git diff --cached --quiet && echo "No changes to commit" && exit 0

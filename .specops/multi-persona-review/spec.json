@@ -1,0 +1,57 @@
+{
+  "id": "multi-persona-review",
+  "type": "feature",
+  "status": "completed",
+  "version": 1,
+  "author": {
+    "name": "sanmak"
+  },
+  "created": "2026-03-29T17:10:13Z",
+  "updated": "2026-03-29T17:59:54Z",
+  "specopsUpdatedWith": "1.8.0",
+  "specopsCreatedWith": "1.8.0",
+  "partOf": "ce-wave1-foundation",
+  "depth": "deep",
+  "specDependencies": [
+    {
+      "specId": "confidence-gating",
+      "required": true,
+      "reason": "Uses the confidence tier format defined by the confidence-gating spec"
+    },
+    {
+      "specId": "adversarial-evaluation",
+      "required": true,
+      "reason": "Extends the adversarial evaluation system with multi-persona review"
+    }
+  ],
+  "evaluation": {
+    "spec": {
+      "iterations": 1,
+      "passed": true,
+      "scores": {
+        "criteriaTestability": 8,
+        "criteriaCompleteness": 7,
+        "designCoherence": 7,
+        "taskCoverage": 8
+      },
+      "evaluatedAt": "2026-03-29T17:15:00Z"
+    },
+    "implementation": {
+      "iterations": 1,
+      "passed": true,
+      "scores": {
+        "functionalityDepth": 9,
+        "designFidelity": 9,
+        "codeQuality": 8,
+        "testVerification": 8
+      },
+      "evaluatedAt": "2026-03-29T17:57:00Z"
+    }
+  },
+  "relatedSpecs": [
+    "depth-calibration",
+    "environment-preflight",
+    "action-routing",
+    "solution-exploration"
+  ]
+}

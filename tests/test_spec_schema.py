@@ -917,6 +917,60 @@ def main():
         }
     ], "Rejects index entry with bad partOf pattern"))
 
+    # --- Real artifacts validated against their schemas ---
+    # Previously only timestamp ordering was checked for .specops/**/spec.json,
+    # so malformed specDependencies/relatedSpecs/approvals shapes passed CI.
+    print("\n--- Real Artifact Schema Validation ---")
+    spec_schema = load_schema("spec-schema.json")
+
+    def expect_files_valid(schema, pattern, label):
+        files = sorted(glob.glob(pattern, recursive=True))
+        if not files:
+            print(f"FAIL: {label} - no files matched {pattern}")
+            check(False)
+            return
+        validator = Draft7Validator(schema)
+        for path in files:
+            with open(path) as f:
+                instance = json.load(f)
+            errors = sorted(validator.iter_errors(instance), key=lambda e: list(e.absolute_path))
+            if errors:
+                for err in errors:
+                    loc = "/".join(str(p) for p in err.absolute_path) or "<root>"
+                    print(f"FAIL: {label} {path} at {loc} - {err.message}")
+                check(False)
+            else:
+                print(f"PASS: {label} {path}")
+                check(True)
+
+    expect_files_valid(spec_schema, "examples/specs/*/spec.json", "example spec.json")
+    expect_files_valid(spec_schema, ".specops/**/spec.json", "dogfood spec.json")
+    expect_files_valid(index_schema, ".specops/index.json", "dogfood index.json")
+
+    # Regression: shapes that previously slipped through must be rejected
+    base_spec = {
+        "id": "regression-spec",
+        "type": "feature",
+        "status": "completed",
+        "version": 1,
+        "created": "2026-03-01T10:00:00Z",
+        "updated": "2026-03-02T10:00:00Z",
+        "author": {"name": "Alice"},
+    }
+    check(expect_valid(spec_schema, base_spec, "Regression baseline spec is valid"))
+    check(expect_invalid(spec_schema, {
+        **base_spec,
+        "specDependencies": [{"specId": "other", "relationship": "extends", "required": True}],
+    }, "Rejects specDependencies entry using 'relationship' instead of 'reason'"))
+    check(expect_invalid(spec_schema, {
+        **base_spec,
+        "relatedSpecs": [{"specId": "other", "relationship": "same-initiative"}],
+    }, "Rejects relatedSpecs object entries (must be spec ID strings)"))
+    check(expect_invalid(spec_schema, {**base_spec, "approvals": []},
+                         "Rejects approvals as array (must be integer count)"))
+    check(expect_invalid(spec_schema, {**base_spec, "reviewRounds": []},
+                         "Rejects reviewRounds as array (must be integer count)"))
+
     # --- Summary ---
     print(f"\n{'=' * 40}")
     print(f"{passed} passed, {failed} failed out of {passed + failed} tests")

@@ -18,7 +18,7 @@
     {
       "specId": "exit-plan-mode-hook",
       "required": true,
-      "relationship": "extends"
+      "reason": "Extends the ExitPlanMode hook from advisory to blocking enforcement"
     }
   ],
   "relatedSpecs": [
