@@ -222,7 +222,12 @@ def main():
     pipeline = read("core/pipeline.md")
     check("excluding any task whose purpose is a withheld finding" in pipeline,
           "pipeline task reset excludes withheld findings")
-    check("actionableCategories is empty" in pipeline, "pipeline stops when all failures are withheld")
+    check("every finding in remainingBlocking is withheld" in pipeline,
+          "pipeline stops only when every remaining blocking finding is withheld")
+    check("actionableCategories is empty" not in pipeline,
+          "pipeline stop does not depend on failing dimension categories (persona-only failures continue)")
+    check("blockingKey == previousBlockingKey" in pipeline,
+          "pipeline zero-progress check compares blocking findings as well as scores")
 
     # --- 8. Pipeline never consumes a stale evaluation.md ---
     check("priorImplIterations" in pipeline, "pipeline records an evaluation.md freshness baseline before dispatch")

@@ -2537,6 +2537,7 @@ The core loop:
 evaluationEnabled = Use the Read tool to read(.specops.json).config.implementation.evaluation.enabled (default: true)
 previousUnmetCriteria = null
 previousEvaluationScores = null
+previousBlockingKey = null
 cycle = 0
 
 while cycle < maxCycles:
@@ -2605,15 +2606,23 @@ while cycle < maxCycles:
             Display a message to the user("Pipeline completed in {cycle} cycle(s). All evaluation criteria passed.")
             break
 
-        // Zero-progress detection (evaluation-based)
-        if evaluationScores == previousEvaluationScores:
-            Display a message to the user("No progress in cycle {cycle} — evaluation scores unchanged from previous cycle. Stopping to avoid infinite loop.")
+        failingCategories = categories where score < passing threshold
+
+        // Blocking findings are everything that makes the verdict fail: findings for failing categories,
+        // plus persona findings with severity P0/P1 and HIGH or MODERATE confidence. A persona-only failure
+        // leaves failingCategories empty (every dimension score passes) but still has blocking findings.
+        blockingFindings = findings for categories in failingCategories + persona findings with severity P0/P1 and confidence HIGH/MODERATE
+        blockingKey = set of (file location, description) for each finding in blockingFindings
+
+        // Zero-progress detection (evaluation-based): neither the scores nor the blocking findings changed
+        if evaluationScores == previousEvaluationScores AND blockingKey == previousBlockingKey:
+            Display a message to the user("No progress in cycle {cycle} — evaluation scores and blocking findings unchanged from previous cycle. Stopping to avoid infinite loop.")
             // Do NOT mark spec as completed
             // Leave status as "implementing"
             break
 
         previousEvaluationScores = evaluationScores
-        failingCategories = categories where score < passing threshold
+        previousBlockingKey = blockingKey
 
         // Action routing: classify findings and apply auto-fixes within cycle
         // When headless JSON is available, read fix classes directly from findings[].fixClass
@@ -2636,13 +2645,17 @@ while cycle < maxCycles:
         // Include advisory findings in evaluation report (no action)
 
         // Withheld findings (gated_fix not applied, or rejected) must not be applied by task reset or re-implementation.
-        // Failing categories whose remaining findings are ALL withheld cannot progress without developer approval.
-        actionableCategories = failingCategories excluding categories whose remaining findings are all withheld
-        if actionableCategories is empty:
-            Display a message to the user("Pipeline stopped in cycle {cycle}: remaining failures in {failingCategories} are blocked on developer approval of withheld fixes ({finding IDs}). Approve them in an interactive session, then re-run the pipeline.")
+        // remainingBlocking = blockingFindings not resolved this cycle by an applied auto_fix or approved gated_fix.
+        // Stop only when blocking findings remain AND every one of them is withheld: no further progress is possible
+        // without developer approval. If any remaining blocking finding is not withheld, or fixes were applied this cycle,
+        // continue -- the next cycle re-evaluates the applied fixes, even when failingCategories is empty.
+        remainingBlocking = blockingFindings not resolved by an applied fix this cycle
+        if remainingBlocking is not empty AND every finding in remainingBlocking is withheld:
+            Display a message to the user("Pipeline stopped in cycle {cycle}: the remaining blocking findings ({finding IDs}) are blocked on developer approval of withheld fixes. Approve them in an interactive session, then re-run the pipeline.")
             // Do NOT mark spec as completed
             // Leave status as "implementing"
             break
+        actionableCategories = failingCategories excluding categories whose remaining findings are all withheld
 
     else:
         // Evaluation disabled — use existing checkbox verification
@@ -2682,7 +2695,7 @@ while cycle < maxCycles:
     if evaluationEnabled:
         // Reset tasks that map to actionableCategories back to Pending, excluding any task whose purpose is a withheld finding's proposed change
         // Use the Edit tool to modify tasks.md — set relevant tasks to **Status:** Pending
-        Display a message to the user("Cycle {cycle}/{maxCycles}: evaluation failing on {actionableCategories}. Starting next cycle...")
+        Display a message to the user("Cycle {cycle}/{maxCycles}: evaluation still failing ({failingCategories}; {remainingBlocking count} blocking findings). Starting next cycle...")
     else:
         // Reset tasks whose acceptance criteria contributed to unmet items back to Pending
         // Use the Edit tool to modify tasks.md — set relevant tasks to **Status:** Pending
