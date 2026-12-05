@@ -16,7 +16,7 @@ Phase 4B Flow (updated):
   1. Separate findings by fix class
   2. Execute auto_fix items (immediate, no interaction)
   3. If auto_fix failures: reclassify as gated_fix
-  4. Present gated_fix batch for approval (or auto-apply on non-interactive)
+  4. Present gated_fix batch for approval (on non-interactive platforms, withhold and report)
   5. Report manual items (no fix attempted)
   6. Report advisory items (informational)
   7. Re-evaluate (existing)
@@ -54,7 +54,7 @@ Add action routing awareness to the pipeline cycle:
 
 - After evaluation in each cycle, classify findings using the action routing matrix
 - Apply auto_fix items within the cycle without stopping
-- On non-interactive platforms, also apply gated_fix items
+- On non-interactive platforms, withhold gated_fix items (do not apply) and exclude them from task reset and re-implementation
 - On interactive platforms, batch gated items for approval between cycles
 - Manual and advisory items are reported at cycle end
 
@@ -112,9 +112,9 @@ Template addition:
 **Decision**: Failed auto-fixes are reclassified as `gated_fix`, not `manual`.
 **Rationale**: If the fix was deterministic enough to attempt auto-fix but the application failed (e.g., conflicting edit), the fix is still deterministic -- it just needs human oversight. Escalating to `manual` would lose the proposed fix entirely. `gated_fix` preserves the fix proposal while adding the developer approval gate.
 
-### D4: Non-Interactive Platforms Auto-Apply Gated Fixes
-**Decision**: On platforms where `canAskInteractive` is false, treat `gated_fix` as `auto_fix`.
-**Rationale**: Non-interactive platforms have no mechanism for batch approval. The finding was already classified as having a deterministic fix -- the only reason it was gated was scope or moderate risk. On non-interactive platforms, applying the fix is better than leaving it unresolved (the developer can review the changes in the git diff).
+### D4: Non-Interactive Platforms Withhold Gated Fixes
+**Decision**: On platforms where `canAskInteractive` is false, do not apply `gated_fix` items. Reclassify them as `manual`, mark them withheld (pending approval), report them, and exclude them from task reset and task re-implementation.
+**Rationale**: `gated_fix` is the class for wider-scope or moderate-risk changes that require developer approval, so applying it on the platform that cannot ask removes the approval boundary where the agent has the least chance to pause. A withheld fix preserves the proposal for a later interactive session. (Revised after PR review: the original decision applied gated fixes automatically on non-interactive platforms.)
 
 ### D5: No Config Switch for Action Routing
 **Decision**: Action routing is always active when evaluation is enabled. No separate `config.implementation.evaluation.actionRouting` switch.

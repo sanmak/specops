@@ -246,7 +246,7 @@ When dispatching a mode in headless mode:
 2. The dispatcher appends this instruction to the sub-agent prompt: "You are invoked in headless mode. Instead of producing human-readable markdown, output a single JSON object conforming to the Headless Response Schema documented in the dispatcher. Do not include any text before or after the JSON object. The JSON must be valid and parseable."
 3. After the sub-agent returns, parse the response as JSON.
    - If parsing succeeds: use the structured response. The calling mode receives the parsed JSON object.
-   - If parsing fails: treat as a non-headless response and fall back to the existing markdown-based processing (backward compatibility). NOTIFY_USER("Headless response parsing failed -- falling back to markdown processing.") at debug level only (not user-facing).
+   - If parsing fails: treat as a non-headless response and fall back to the existing markdown-based processing (backward compatibility). NOTIFY_USER("Headless response parsing failed -- falling back to markdown processing.") at debug level only (not user-facing). The caller must confirm the markdown artifact it falls back to was produced by this dispatch (not left over from an earlier phase or cycle) before consuming it; see the freshness check in the pipeline cycle.
 
 ### Participating Modes
 

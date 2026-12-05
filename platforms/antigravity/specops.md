@@ -4584,9 +4584,11 @@ Record derived severities as "P[N] (derived from score [S])" in the evaluation r
 
 1. Collect all findings classified as `gated_fix` (including those reclassified from failed auto-fixes).
 2. If `canAskInteractive` is true: present all gated fixes as a single batch to the developer via Ask the user. For each finding, show: finding ID, description, proposed change (file path + change summary), and risk assessment. The developer can approve all, reject all, or selectively approve individual fixes.
-3. If `canAskInteractive` is false: do NOT apply any `gated_fix` item. Gated fixes require explicit developer approval, which is unavailable on this platform. Reclassify each as `manual` (pending approval), include its proposed change and risk assessment in the report, and Tell the user that these fixes were not applied and need a follow-up approval.
+3. If `canAskInteractive` is false: do NOT apply any `gated_fix` item. Gated fixes require explicit developer approval, which is unavailable on this platform. Reclassify each as `manual` and mark it **withheld** (pending approval), include its proposed change and risk assessment in the report, and Tell the user that these fixes were not applied and need a follow-up approval.
 4. Apply approved gated fixes. Log each in `implementation.md`.
-5. Rejected gated fixes are reclassified as `manual` and reported to the developer.
+5. Rejected gated fixes are reclassified as `manual`, marked **withheld**, and reported to the developer.
+
+**Withheld findings**: A withheld finding's proposed change must not be applied by any later step, in this iteration or a later one, unless the developer approves it in a later interactive session. This includes re-implementing tasks from `tasks.md` (Implementation evaluation feedback, step 7) and the pipeline's task reset between cycles. Re-implementation may only target the non-withheld parts of a failing dimension; if a failing dimension has only withheld findings, do not re-implement for it -- report that it is blocked on developer approval.
 
 **Manual and advisory reporting** (Phase 4B, after gated fixes):
 
@@ -4610,10 +4612,10 @@ When implementation evaluation fails, the evaluator has written remediation inst
 1. Read the file at `<specsDir>/<spec-name>/evaluation.md` to get the failing dimensions, remediation instructions, and (if present) persona findings with finding IDs, evidence, and remediation instructions.
 2. **Action routing classification**: For each finding (dimension-based or persona-based), apply the Action Routing procedure to classify it into a fix class (auto_fix, gated_fix, manual, advisory).
 3. **Auto-fix execution**: Apply all `auto_fix` classified findings immediately following the auto-fix execution protocol. Log results in `implementation.md`.
-4. **Gated fix batching**: Present all `gated_fix` findings as a batch for developer approval (or auto-apply on non-interactive platforms) following the gated fix batching protocol.
+4. **Gated fix batching**: Present all `gated_fix` findings as a batch for developer approval following the gated fix batching protocol. On non-interactive platforms, gated fixes are not applied; they are withheld and reported.
 5. **Manual reporting**: Report all `manual` findings to the developer with full context. Do not attempt fixes.
 6. **Advisory reporting**: Include `advisory` findings in the evaluation report for context. No action taken.
-7. For dimension failures not addressed by auto-fix or gated-fix (e.g., broad code quality issues), identify which tasks in tasks.md relate to the failing dimensions and re-implement those tasks following the remediation instructions.
+7. For dimension failures not addressed by auto-fix or approved gated-fix (e.g., broad code quality issues), identify which tasks in tasks.md relate to the failing dimensions and re-implement those tasks following the remediation instructions. Exclude any task or change whose purpose is a withheld finding's proposed change (see Withheld findings). If every remaining finding for a failing dimension is withheld, skip re-implementation for that dimension and report it as blocked on developer approval.
 8. After remediation: re-run Phase 4A implementation evaluation (increment iteration counter).
 
 **Zero-progress detection:**
@@ -5738,7 +5740,7 @@ TableName:
 <!-- For each auto_fix finding: applied successfully / failed and reclassified as gated_fix -->
 
 ### Gated Fix Batch
-<!-- For each gated_fix finding: proposed change summary, approval status -->
+<!-- For each gated_fix finding: proposed change summary, approval status (approved / rejected / withheld pending approval on non-interactive platforms) -->
 
 ### Manual Findings
 <!-- For each manual finding: reported to developer, no fix attempted -->
@@ -6908,30 +6910,44 @@ while cycle < maxCycles:
 
     // Phase 4 acceptance check — evaluation-aware (headless mode)
     if evaluationEnabled:
+        // Freshness baseline: evaluation.md may already hold a report from Phase 2 spec evaluation
+        // or an earlier cycle. Before dispatching, Read the file at <specsDir>/<spec-name>/evaluation.md (if it exists)
+        // and record priorImplIterations = number of "### Iteration" headings under "## Implementation Evaluation"
+        // (0 if the file or section is absent).
+
         // Dispatch evaluation with headless: true for structured JSON response
         // The evaluation sub-agent returns a Headless Response Schema JSON object
         evaluationResponse = dispatch evaluation with headless: true
 
-        // Parse structured response (with fallback)
-        // Only a complete, successful response is usable: valid JSON, status == "success",
-        // and non-null scores, verdict, and findings. A "failure" or "partial" status, a null
-        // verdict, or any missing field means evaluation state is incomplete and must NOT be
-        // scored or routed -- take the fallback branch instead.
+        // A response is usable only if it is valid JSON, status == "success", and scores, verdict,
+        // and findings are all present and non-null.
+        if evaluationResponse is valid JSON with status "failure" or "partial", or a null verdict, or missing fields:
+            // The evaluator reported incomplete work. NEVER read evaluation.md in this case: it holds a
+            // stale report (Phase 2 spec evaluation or an earlier cycle) that could be mistaken for a pass.
+            // Re-run evaluation once.
+            evaluationResponse = dispatch evaluation with headless: true
+
         if evaluationResponse is valid JSON AND evaluationResponse.status == "success" AND scores, verdict, findings are all present and non-null:
             evaluationScores = evaluationResponse.scores
             overallVerdict = evaluationResponse.verdict
             findings = evaluationResponse.findings
             // Persist evaluation results to evaluation.md for audit trail
             // Create the file at <specsDir>/<spec-name>/evaluation.md with formatted results
-        else:
-            // Fallback: evaluation did not return a usable headless response (invalid JSON, status failure/partial, or missing fields)
-            // Read evaluation.md and parse markdown (backward compatibility)
-            // Record the fallback so it is visible: append to evaluation.md and the run log
-            // "Headless response unusable (<reason: invalid JSON | status failure | status partial | missing field X>); used evaluation.md fallback."
-            // Read the file at <specsDir>/<spec-name>/evaluation.md
-            evaluationScores = map of category -> score from evaluation.md
-            overallVerdict = verdict from evaluation.md
-            findings = extracted findings from evaluation.md
+        else if evaluationResponse is not valid JSON:
+            // Backward-compatible markdown fallback, allowed ONLY when evaluation.md is fresh:
+            // Read the file at <specsDir>/<spec-name>/evaluation.md and count the "### Iteration" headings under
+            // "## Implementation Evaluation". The report is fresh only if that count is greater than priorImplIterations.
+            // If fresh: parse it and append "Headless response was not valid JSON; used evaluation.md fallback." to the run log.
+            //     evaluationScores = map of category -> score from evaluation.md
+            //     overallVerdict = verdict from evaluation.md
+            //     findings = extracted findings from evaluation.md
+            // If not fresh: treat the evaluation as unusable (next branch).
+        if no usable evaluation result was obtained above:
+            Tell the user("Pipeline stopped in cycle {cycle}: evaluation did not produce a usable result ({reason: status failure | status partial | missing fields | invalid JSON with no fresh evaluation.md}). Re-run evaluation, then re-run the pipeline.")
+            // Do NOT mark spec as completed
+            // Leave status as "implementing"
+            // Log incomplete state in run log
+            break
 
         if overallVerdict == "pass":
             // All evaluation criteria pass — finalize
@@ -6970,6 +6986,15 @@ while cycle < maxCycles:
         // Report manual findings to developer via Tell the user (no fix attempted)
         // Include advisory findings in evaluation report (no action)
 
+        // Withheld findings (gated_fix not applied, or rejected) must not be applied by task reset or re-implementation.
+        // Failing categories whose remaining findings are ALL withheld cannot progress without developer approval.
+        actionableCategories = failingCategories excluding categories whose remaining findings are all withheld
+        if actionableCategories is empty:
+            Tell the user("Pipeline stopped in cycle {cycle}: remaining failures in {failingCategories} are blocked on developer approval of withheld fixes ({finding IDs}). Approve them in an interactive session, then re-run the pipeline.")
+            // Do NOT mark spec as completed
+            // Leave status as "implementing"
+            break
+
     else:
         // Evaluation disabled — use existing checkbox verification
         // Read the file at requirements/bugfix/refactor file
@@ -7006,9 +7031,9 @@ while cycle < maxCycles:
 
     // Prepare for next cycle
     if evaluationEnabled:
-        // Reset tasks that map to failing evaluation categories back to Pending
+        // Reset tasks that map to actionableCategories back to Pending, excluding any task whose purpose is a withheld finding's proposed change
         // Edit the file at tasks.md — set relevant tasks to **Status:** Pending
-        Tell the user("Cycle {cycle}/{maxCycles}: evaluation failing on {failingCategories}. Starting next cycle...")
+        Tell the user("Cycle {cycle}/{maxCycles}: evaluation failing on {actionableCategories}. Starting next cycle...")
     else:
         // Reset tasks whose acceptance criteria contributed to unmet items back to Pending
         // Edit the file at tasks.md — set relevant tasks to **Status:** Pending
@@ -7034,8 +7059,8 @@ Pipeline mode connects to other SpecOps features:
 | **Task delegation** | Within each cycle, task execution uses auto-delegation (complexity score vs `config.implementation.delegationThreshold`). If delegation is active, the pipeline orchestrator delegates tasks the same way Phase 3 does. |
 | **Plan validation** | Runs once in Phase 2 (before pipeline starts). Not repeated per cycle — the spec references don't change between cycles. |
 | **Metrics** | Captured once at final completion (Phase 4 step 2.5), not per cycle. `specDurationMinutes` includes all cycle time. |
-| **Action routing** | Within each cycle, evaluation findings are classified by fix class. Auto-fix items are applied within the cycle without stopping. Gated items are batched for approval (interactive) or auto-applied (non-interactive). Manual and advisory items are reported at cycle end. |
-| **Headless evaluation** | Pipeline dispatches evaluation with headless: true to receive structured JSON (scores, verdict, findings with fix classes). Falls back to markdown parsing if headless response is unavailable. Structured consumption eliminates brittle text parsing for score extraction and verdict determination. |
+| **Action routing** | Within each cycle, evaluation findings are classified by fix class. Auto-fix items are applied within the cycle without stopping. Gated items are batched for approval (interactive); on non-interactive platforms they are withheld, never auto-applied, and excluded from task reset and re-implementation. Manual and advisory items are reported at cycle end. |
+| **Headless evaluation** | Pipeline dispatches evaluation with headless: true to receive structured JSON (scores, verdict, findings with fix classes). A `failure`/`partial` response is re-run once, then stops the pipeline; the markdown fallback is used only for an unparseable response and only when `evaluation.md` has a new Implementation Evaluation iteration from this dispatch. Structured consumption eliminates brittle text parsing for score extraction and verdict determination. |
 | **autoCommit** | Fires per-task within each cycle (Phase 3 step 7). Composes with checkpointing as usual. |
 
 ### Pipeline Safety

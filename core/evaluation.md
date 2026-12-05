@@ -307,9 +307,11 @@ Record derived severities as "P[N] (derived from score [S])" in the evaluation r
 
 1. Collect all findings classified as `gated_fix` (including those reclassified from failed auto-fixes).
 2. If `canAskInteractive` is true: present all gated fixes as a single batch to the developer via ASK_USER. For each finding, show: finding ID, description, proposed change (file path + change summary), and risk assessment. The developer can approve all, reject all, or selectively approve individual fixes.
-3. If `canAskInteractive` is false: do NOT apply any `gated_fix` item. Gated fixes require explicit developer approval, which is unavailable on this platform. Reclassify each as `manual` (pending approval), include its proposed change and risk assessment in the report, and NOTIFY_USER that these fixes were not applied and need a follow-up approval.
+3. If `canAskInteractive` is false: do NOT apply any `gated_fix` item. Gated fixes require explicit developer approval, which is unavailable on this platform. Reclassify each as `manual` and mark it **withheld** (pending approval), include its proposed change and risk assessment in the report, and NOTIFY_USER that these fixes were not applied and need a follow-up approval.
 4. Apply approved gated fixes. Log each in `implementation.md`.
-5. Rejected gated fixes are reclassified as `manual` and reported to the developer.
+5. Rejected gated fixes are reclassified as `manual`, marked **withheld**, and reported to the developer.
+
+**Withheld findings**: A withheld finding's proposed change must not be applied by any later step, in this iteration or a later one, unless the developer approves it in a later interactive session. This includes re-implementing tasks from `tasks.md` (Implementation evaluation feedback, step 7) and the pipeline's task reset between cycles. Re-implementation may only target the non-withheld parts of a failing dimension; if a failing dimension has only withheld findings, do not re-implement for it -- report that it is blocked on developer approval.
 
 **Manual and advisory reporting** (Phase 4B, after gated fixes):
 
@@ -333,10 +335,10 @@ When implementation evaluation fails, the evaluator has written remediation inst
 1. READ_FILE `<specsDir>/<spec-name>/evaluation.md` to get the failing dimensions, remediation instructions, and (if present) persona findings with finding IDs, evidence, and remediation instructions.
 2. **Action routing classification**: For each finding (dimension-based or persona-based), apply the Action Routing procedure to classify it into a fix class (auto_fix, gated_fix, manual, advisory).
 3. **Auto-fix execution**: Apply all `auto_fix` classified findings immediately following the auto-fix execution protocol. Log results in `implementation.md`.
-4. **Gated fix batching**: Present all `gated_fix` findings as a batch for developer approval (or auto-apply on non-interactive platforms) following the gated fix batching protocol.
+4. **Gated fix batching**: Present all `gated_fix` findings as a batch for developer approval following the gated fix batching protocol. On non-interactive platforms, gated fixes are not applied; they are withheld and reported.
 5. **Manual reporting**: Report all `manual` findings to the developer with full context. Do not attempt fixes.
 6. **Advisory reporting**: Include `advisory` findings in the evaluation report for context. No action taken.
-7. For dimension failures not addressed by auto-fix or gated-fix (e.g., broad code quality issues), identify which tasks in tasks.md relate to the failing dimensions and re-implement those tasks following the remediation instructions.
+7. For dimension failures not addressed by auto-fix or approved gated-fix (e.g., broad code quality issues), identify which tasks in tasks.md relate to the failing dimensions and re-implement those tasks following the remediation instructions. Exclude any task or change whose purpose is a withheld finding's proposed change (see Withheld findings). If every remaining finding for a failing dimension is withheld, skip re-implementation for that dimension and report it as blocked on developer approval.
 8. After remediation: re-run Phase 4A implementation evaluation (increment iteration counter).
 
 **Zero-progress detection:**

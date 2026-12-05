@@ -15,6 +15,9 @@ Each check guards a defect class that previously reached a pull request:
    mode requires must exist.
 6. The pre-implementation merge-conflict check must cover every unmerged
    state that `git status --porcelain` reports.
+7. Gated fixes are withheld (never auto-applied) on non-interactive platforms,
+   and withheld fixes are excluded from re-implementation and task reset.
+8. The pipeline never reads a stale evaluation.md as the current result.
 
 Run from the repository root: python3 tests/test_repo_consistency.py
 """
@@ -195,6 +198,37 @@ def main():
     check(bool(conflict_lines), "core/workflow.md has a merge-conflict detection rule")
     for state in ("DD", "AU", "UD", "UA", "DU", "AA", "UU"):
         check(any(f"`{state}`" in ln for ln in conflict_lines), f"merge-conflict rule covers `{state}`")
+
+    # --- 7. Gated fixes are withheld, not auto-applied, on non-interactive platforms ---
+    print("\n--- Gated fix and headless fallback safety ---")
+    stale_phrases = [
+        "treat all `gated_fix` items as `auto_fix`",
+        "treat `gated_fix` as `auto_fix`",
+        "or auto-apply on non-interactive",
+        "or auto-applied (non-interactive)",
+        "gated_fix -> auto_fix",
+        "also apply gated_fix items",
+    ]
+    scanned = ["core/evaluation.md", "core/pipeline.md", "core/dispatcher.md", "core/templates/evaluation.md"]
+    scanned += [f".specops/action-routing/{n}.md" for n in ("requirements", "design", "tasks")]
+    for rel in scanned:
+        text = read(rel)
+        found = [ph for ph in stale_phrases if ph in text]
+        check(not found, f"{rel} does not describe auto-applying gated fixes", f"found: {found}")
+    evaluation = read("core/evaluation.md")
+    check("Withheld findings" in evaluation, "core/evaluation.md defines withheld findings")
+    check("withheld finding" in evaluation.split("Implementation evaluation feedback (Phase 4B remediation)")[-1],
+          "evaluation remediation step excludes withheld findings from task re-implementation")
+    pipeline = read("core/pipeline.md")
+    check("excluding any task whose purpose is a withheld finding" in pipeline,
+          "pipeline task reset excludes withheld findings")
+    check("actionableCategories is empty" in pipeline, "pipeline stops when all failures are withheld")
+
+    # --- 8. Pipeline never consumes a stale evaluation.md ---
+    check("priorImplIterations" in pipeline, "pipeline records an evaluation.md freshness baseline before dispatch")
+    check("NEVER read evaluation.md" in pipeline, "pipeline never reads evaluation.md after a failure/partial response")
+    check("else if evaluationResponse is not valid JSON" in pipeline,
+          "pipeline limits the markdown fallback to unparseable responses")
 
     print(f"\n{'=' * 40}")
     print(f"{passed} passed, {failed} failed out of {passed + failed} tests")

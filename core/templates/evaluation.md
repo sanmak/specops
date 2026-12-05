@@ -124,7 +124,7 @@
 <!-- For each auto_fix finding: applied successfully / failed and reclassified as gated_fix -->
 
 ### Gated Fix Batch
-<!-- For each gated_fix finding: proposed change summary, approval status -->
+<!-- For each gated_fix finding: proposed change summary, approval status (approved / rejected / withheld pending approval on non-interactive platforms) -->
 
 ### Manual Findings
 <!-- For each manual finding: reported to developer, no fix attempted -->

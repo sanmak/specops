@@ -88,13 +88,13 @@ WHEN the action router classifies one or more findings as `gated_fix`, THE SYSTE
 THE SYSTEM SHALL present each gated fix with: finding ID, description, proposed change (file path + diff summary), and risk assessment.
 
 <!-- EARS: State-Driven -->
-WHILE the platform capability `canAskInteractive` is false, THE SYSTEM SHALL treat all `gated_fix` items as `auto_fix` (apply without asking) since there is no mechanism for developer approval.
+WHILE the platform capability `canAskInteractive` is false, THE SYSTEM SHALL NOT apply `gated_fix` items. THE SYSTEM SHALL reclassify them as `manual`, mark them withheld pending developer approval, report them, and exclude them from task re-implementation and pipeline task reset, since there is no mechanism for developer approval.
 
 **Acceptance Criteria:**
 - [x] Gated fixes presented as a single batch (not one-by-one)
 - [x] Each gated fix includes finding ID, description, proposed change, and risk
 - [x] Developer can approve all, reject all, or selectively approve
-- [x] Non-interactive platforms auto-apply gated fixes
+- [x] Non-interactive platforms withhold and report gated fixes; withheld fixes are never applied by re-implementation or task reset
 - [x] Batch presentation happens after all auto-fixes are applied
 
 ### FR-5: Manual Finding Reporting
@@ -144,12 +144,12 @@ THE SYSTEM SHALL add an `## Action Routing Summary` section to the evaluation te
 THE SYSTEM SHALL integrate action routing into the pipeline mode's remediation cycle, applying auto_fix items before re-evaluation and batching gated items.
 
 <!-- EARS: State-Driven -->
-WHILE the pipeline is in an automated cycle, THE SYSTEM SHALL apply auto_fix items and (on non-interactive platforms) gated_fix items without stopping the cycle.
+WHILE the pipeline is in an automated cycle, THE SYSTEM SHALL apply auto_fix items without stopping the cycle, and (on non-interactive platforms) withhold gated_fix items, stopping when every remaining failure is blocked on a withheld fix.
 
 **Acceptance Criteria:**
 - [x] Pipeline mode uses action routing during Phase 4B remediation
 - [x] Auto-fix items applied within the pipeline cycle without stopping
-- [x] Gated items batched for approval (interactive) or auto-applied (non-interactive)
+- [x] Gated items batched for approval (interactive) or withheld and reported (non-interactive)
 - [x] Pipeline cycle count respects maxCycles even with action routing
 
 ### FR-9: Generator Pipeline Wiring
