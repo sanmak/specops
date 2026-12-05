@@ -7,5 +7,11 @@ updates:
       day: "monday"
     commit-message:
       prefix: "chore"
-    labels:
-      - "dependencies"
+    # Workflows reference actions by floating major tag (e.g. @v4), which
+    # already tracks the latest minor/patch release. Only propose major bumps;
+    # otherwise Dependabot rewrites @v4 to a frozen @v4.x.y tag.
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
