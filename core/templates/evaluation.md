@@ -16,7 +16,7 @@
 
 #### Findings Detail
 
-<!-- For each dimension, list findings with confidence classification -->
+<!-- For each dimension, list findings with confidence classification. Canonical tiers (core/evaluation.md): HIGH >= 0.80, MODERATE 0.60-0.79, LOW < 0.60. -->
 
 **[Dimension Name]:**
 
@@ -50,7 +50,7 @@
 
 #### Findings Detail
 
-<!-- For each dimension, list findings with confidence classification -->
+<!-- For each dimension, list findings with confidence classification. Canonical tiers (core/evaluation.md): HIGH >= 0.80, MODERATE 0.60-0.79, LOW < 0.60. -->
 
 **[Dimension Name]:**
 

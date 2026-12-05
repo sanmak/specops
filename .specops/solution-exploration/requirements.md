@@ -21,12 +21,12 @@ Developers often know what problem to solve but not which technical approach to 
 ## Acceptance Criteria
 
 - [x] New `core/explore.md` module defines the explore mode workflow
-- [x] Explore mode generates 3-5 codebase-grounded solution approaches for a given problem statement
+- [x] Explore mode generates 2-5 codebase-grounded solution approaches for a given problem statement, scaled by depth: lightweight 2-3, standard 3-4 (default), deep 4-5
 - [x] Each approach includes: name, description, key files to modify, tradeoff analysis (pros/cons), complexity estimate, risk assessment
 - [x] Approaches reference actual project files from the repo map and patterns from steering files
 - [x] User selects an approach (interactive) or receives all approaches (non-interactive)
 - [x] Selected approach flows into Phase 2 as a pre-populated design direction
-- [x] Depth flag integration: lightweight depth generates fewer approaches (minimum 2), deep generates more (up to 5)
+- [x] Depth flag integration: approach counts follow the depth scale above (matches `core/explore.md`)
 - [x] Detection patterns registered in `core/dispatcher.md`: "explore", "explore options", "what are my options", "solution options"
 - [x] Mode registered in `core/mode-manifest.json` with required modules
 - [x] Generator pipeline wired: `generate.py` context dict updated, `validate.py` markers added, Jinja2 templates updated

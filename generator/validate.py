@@ -674,16 +674,20 @@ def validate_claude_dispatcher():
     )
     errors.extend(fmt_errors)
 
-    # Check modes directory exists and has exactly 16 .md files
+    # Check modes directory has exactly one .md file per mode in core/mode-manifest.json
     modes_dir = os.path.join(PLATFORMS_DIR, "claude", "modes")
     if not os.path.isdir(modes_dir):
         errors.append("  Missing platforms/claude/modes/ directory")
     else:
-        mode_files = [f for f in os.listdir(modes_dir) if f.endswith(".md")]
-        if len(mode_files) != 16:
+        with open(os.path.join(CORE_DIR, "mode-manifest.json")) as f:
+            expected_modes = {f"{name}.md" for name in json.load(f)["modes"]}
+        mode_files = {f for f in os.listdir(modes_dir) if f.endswith(".md")}
+        missing = sorted(expected_modes - mode_files)
+        unexpected = sorted(mode_files - expected_modes)
+        if missing or unexpected:
             errors.append(
-                f"  Expected 16 mode files in platforms/claude/modes/,"
-                f" found {len(mode_files)}: {sorted(mode_files)}"
+                f"  platforms/claude/modes/ does not match core/mode-manifest.json"
+                f" ({len(expected_modes)} modes): missing={missing}, unexpected={unexpected}"
             )
 
     return errors

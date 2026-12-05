@@ -78,6 +78,8 @@ while cycle < maxCycles:
         else:
             // Fallback: evaluation did not return a usable headless response (invalid JSON, status failure/partial, or missing fields)
             // Read evaluation.md and parse markdown (backward compatibility)
+            // Record the fallback so it is visible: append to evaluation.md and the run log
+            // "Headless response unusable (<reason: invalid JSON | status failure | status partial | missing field X>); used evaluation.md fallback."
             // Use the Read tool to read <specsDir>/<spec-name>/evaluation.md
             evaluationScores = map of category -> score from evaluation.md
             overallVerdict = verdict from evaluation.md
@@ -421,7 +423,7 @@ See "Collaborative Spec Review" module for the full review workflow including re
         Record the detected test command in `implementation.md`.
       - **Dependency installation check**: Based on the project type detected above, check for the expected dependency directory:
         - npm/yarn: Use the Bash tool to check if the file exists at(`node_modules/`). If missing, Display a message to the user("Dependencies may not be installed. Run `npm install` (or `yarn install` if Use the Bash tool to check if the file exists at(`yarn.lock`)) before proceeding.").
-        - Python: Use the Bash tool to check if the file exists at(`.venv/`) or Use the Bash tool to check if the file exists at(`__pycache__/`). If both missing, Display a message to the user("Python dependencies may not be installed. Run `pip install -r requirements.txt` or `pip install -e .` before proceeding.").
+        - Python: Use the Bash tool to check if the file exists at(`.venv/pyvenv.cfg`) or Use the Bash tool to check if the file exists at(`venv/pyvenv.cfg`) (a virtual environment created in the project). Do not treat `__pycache__/` as evidence of installed dependencies -- it only shows that some Python file was executed. If neither file exists, Display a message to the user("Python dependencies may not be installed. Run `pip install -r requirements.txt` or `pip install -e .` before proceeding.").
         - Rust: Use the Bash tool to check if the file exists at(`target/`). If missing, Display a message to the user("Rust dependencies may not be built. Run `cargo build` before proceeding.").
         - Go (with vendor): Use the Bash tool to check if the file exists at(`vendor/`). If missing, Display a message to the user("Go vendor directory missing. Run `go mod download` before proceeding.").
         This check is non-blocking -- warn and continue.
@@ -1753,9 +1755,11 @@ Each finding produced during evaluation (spec or implementation) carries a confi
 
 | Tier | Range | Evidence Requirements | Scoring Impact |
 | ------ | ------- | ---------------------- | ---------------- |
-| HIGH | >= 0.80 | (1) Specific file path and line reference, (2) quoted or described code passage, (3) concrete consequence or impact statement. All three required. | Counts toward pass/fail scoring |
-| MODERATE | 0.60-0.79 | (1) File path or code pattern reference, (2) likely impact statement. Both required. | Counts toward pass/fail scoring |
+| HIGH | >= 0.80 | (1) Specific file path and line or section reference, (2) quoted or described passage from that artifact, (3) concrete consequence or impact statement. All three required. | Counts toward pass/fail scoring |
+| MODERATE | 0.60-0.79 | (1) File path, artifact section, or code pattern reference, (2) likely impact statement. Both required. | Counts toward pass/fail scoring |
 | LOW | < 0.60 | No minimum evidence required | Advisory only -- excluded from pass/fail scoring |
+
+Evidence requirements are artifact-agnostic. During spec evaluation the referenced artifact is a spec document (e.g., `requirements.md` FR-2, `design.md` section D3, `tasks.md` Task 4) and the passage is spec text. During implementation evaluation the artifact is a source or test file and the passage is code. A spec finding is never downgraded for lacking code evidence.
 
 **Evidence validation rules:**
 
@@ -1981,6 +1985,16 @@ Each finding is assessed on three signals before applying the Routing Decision M
 
 - **LOW confidence override**: Any finding with confidence < 0.60 (LOW tier) is classified as `advisory` regardless of the matrix result. LOW confidence findings lack sufficient evidence for any fix attempt.
 - **P3 severity override**: Any finding with severity P3 is classified as `advisory`, unless the matrix already yielded `auto_fix` (trivial fixes should still be auto-fixed even at P3).
+
+**Severity for evaluator findings**: Persona findings carry a P0-P3 severity assigned by the persona. Adversarial evaluator dimension findings do not, so before routing assign each one a severity deterministically from its dimension score:
+
+Apply the first rule that matches:
+
+1. Dimension score >= `minScore` (dimension passed): P3
+2. Dimension score <= 4 (significant problems or broken): P1
+3. Otherwise (failed, score 5 or higher): P2
+
+Record derived severities as "P[N] (derived from score [S])" in the evaluation report. Derived severities are used only for action routing (including the P3 override). They do not change the multi-persona review verdict, which counts persona findings only.
 
 **Routing procedure** (for each finding after aggregation):
 
@@ -2369,7 +2383,7 @@ When remediation is triggered by persona findings (not dimension score failures)
 
 #### Findings Detail
 
-<!-- For each dimension, list findings with confidence classification -->
+<!-- For each dimension, list findings with confidence classification. Canonical tiers (core/evaluation.md): HIGH >= 0.80, MODERATE 0.60-0.79, LOW < 0.60. -->
 
 **[Dimension Name]:**
 
@@ -2403,7 +2417,7 @@ When remediation is triggered by persona findings (not dimension score failures)
 
 #### Findings Detail
 
-<!-- For each dimension, list findings with confidence classification -->
+<!-- For each dimension, list findings with confidence classification. Canonical tiers (core/evaluation.md): HIGH >= 0.80, MODERATE 0.60-0.79, LOW < 0.60. -->
 
 **[Dimension Name]:**
 

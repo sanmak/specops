@@ -78,6 +78,8 @@ while cycle < maxCycles:
         else:
             // Fallback: evaluation did not return a usable headless response (invalid JSON, status failure/partial, or missing fields)
             // Read evaluation.md and parse markdown (backward compatibility)
+            // Record the fallback so it is visible: append to evaluation.md and the run log
+            // "Headless response unusable (<reason: invalid JSON | status failure | status partial | missing field X>); used evaluation.md fallback."
             // READ_FILE <specsDir>/<spec-name>/evaluation.md
             evaluationScores = map of category -> score from evaluation.md
             overallVerdict = verdict from evaluation.md

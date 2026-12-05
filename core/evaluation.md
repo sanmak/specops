@@ -42,9 +42,11 @@ Each finding produced during evaluation (spec or implementation) carries a confi
 
 | Tier | Range | Evidence Requirements | Scoring Impact |
 | ------ | ------- | ---------------------- | ---------------- |
-| HIGH | >= 0.80 | (1) Specific file path and line reference, (2) quoted or described code passage, (3) concrete consequence or impact statement. All three required. | Counts toward pass/fail scoring |
-| MODERATE | 0.60-0.79 | (1) File path or code pattern reference, (2) likely impact statement. Both required. | Counts toward pass/fail scoring |
+| HIGH | >= 0.80 | (1) Specific file path and line or section reference, (2) quoted or described passage from that artifact, (3) concrete consequence or impact statement. All three required. | Counts toward pass/fail scoring |
+| MODERATE | 0.60-0.79 | (1) File path, artifact section, or code pattern reference, (2) likely impact statement. Both required. | Counts toward pass/fail scoring |
 | LOW | < 0.60 | No minimum evidence required | Advisory only -- excluded from pass/fail scoring |
+
+Evidence requirements are artifact-agnostic. During spec evaluation the referenced artifact is a spec document (e.g., `requirements.md` FR-2, `design.md` section D3, `tasks.md` Task 4) and the passage is spec text. During implementation evaluation the artifact is a source or test file and the passage is code. A spec finding is never downgraded for lacking code evidence.
 
 **Evidence validation rules:**
 
@@ -270,6 +272,16 @@ Each finding is assessed on three signals before applying the Routing Decision M
 
 - **LOW confidence override**: Any finding with confidence < 0.60 (LOW tier) is classified as `advisory` regardless of the matrix result. LOW confidence findings lack sufficient evidence for any fix attempt.
 - **P3 severity override**: Any finding with severity P3 is classified as `advisory`, unless the matrix already yielded `auto_fix` (trivial fixes should still be auto-fixed even at P3).
+
+**Severity for evaluator findings**: Persona findings carry a P0-P3 severity assigned by the persona. Adversarial evaluator dimension findings do not, so before routing assign each one a severity deterministically from its dimension score:
+
+Apply the first rule that matches:
+
+1. Dimension score >= `minScore` (dimension passed): P3
+2. Dimension score <= 4 (significant problems or broken): P1
+3. Otherwise (failed, score 5 or higher): P2
+
+Record derived severities as "P[N] (derived from score [S])" in the evaluation report. Derived severities are used only for action routing (including the P3 override). They do not change the multi-persona review verdict, which counts persona findings only.
 
 **Routing procedure** (for each finding after aggregation):
 

@@ -180,7 +180,7 @@ See "Collaborative Spec Review" module for the full review workflow including re
         Record the detected test command in `implementation.md`.
       - **Dependency installation check**: Based on the project type detected above, check for the expected dependency directory:
         - npm/yarn: FILE_EXISTS(`node_modules/`). If missing, NOTIFY_USER("Dependencies may not be installed. Run `npm install` (or `yarn install` if FILE_EXISTS(`yarn.lock`)) before proceeding.").
-        - Python: FILE_EXISTS(`.venv/`) or FILE_EXISTS(`__pycache__/`). If both missing, NOTIFY_USER("Python dependencies may not be installed. Run `pip install -r requirements.txt` or `pip install -e .` before proceeding.").
+        - Python: FILE_EXISTS(`.venv/pyvenv.cfg`) or FILE_EXISTS(`venv/pyvenv.cfg`) (a virtual environment created in the project). Do not treat `__pycache__/` as evidence of installed dependencies -- it only shows that some Python file was executed. If neither file exists, NOTIFY_USER("Python dependencies may not be installed. Run `pip install -r requirements.txt` or `pip install -e .` before proceeding.").
         - Rust: FILE_EXISTS(`target/`). If missing, NOTIFY_USER("Rust dependencies may not be built. Run `cargo build` before proceeding.").
         - Go (with vendor): FILE_EXISTS(`vendor/`). If missing, NOTIFY_USER("Go vendor directory missing. Run `go mod download` before proceeding.").
         This check is non-blocking -- warn and continue.
